@@ -970,3 +970,232 @@ None of these papers was added to `refs.bib` or the paper; they are named only i
   reference now has `doi` instead of `url` (renders "doi:10.57967/hf/12184", like the other DOI references); the
   URL stays in Data availability. PDF 39 pages, the same two small overfull boxes. `main.tex` unchanged, so
   `PROVENANCE.md` needs no rerun.
+
+## 2026-12-05 (later) — scope review, Group A: main claims stated precisely (authors: "yes, start with group A")
+
+From a reviewer-style pass over research direction and scope (question, insight, method, story unchanged).
+Group A sharpens the main claims; Groups B (leftover apparatus), C (side material) and D (clarity) await approval.
+- A1, the headline is no longer absence of evidence only: the abstract and the first introduction bullet add that
+  19 of the 24 slope intervals also exclude a faithful slope of one; the bullet and Sec. 7.2 say the other five
+  are too wide to exclude either value (Sec. 7.2: four of them on the bouncing ball). The abstract's photo
+  sentence is shortened ("the intervals still contain zero"); abstract 248 words (limit 250).
+- A2, units: Sec. 3.2 says that a wrong length or time scale (unknown pixel scale or frame rate) multiplies
+  $\beta$ by a positive factor (restitution has no scale), so $\beta\approx0$ means no response at any scale; the
+  prompts state the value in numbers and words (Table D.2), and within the in-range grids of the ball and the
+  slide only the number changes.
+- A3, selection by validity (new check, marked as defined after the main analysis): `experiments/
+  v2_selection_check.py` -> `results_v2/selection_check.json`. Per main-text pair, chi-square statistic of the
+  valid x request table against 10,000 label permutations (seed 0 per pair). 24 of 27 pairs testable (the others
+  are all or none valid: DynamiCrafter ball, HunyuanVideo-1.5 slide, LTX-2 slide); none below 0.01, one below
+  0.05 (HunyuanVideo-1.5 projectile, p = 0.040; its Moon request is 14/16 valid, 4-8/16 elsewhere). Written into
+  Sec. 7.2 as its own paragraph, with LTX-2's frame-channel medians at g = 15 and 25 (14.78, 20.29) to show that
+  the pipeline does measure fast falls.
+- A4, wording that said more than the data: conclusion "raters see none of this" -> "do not detect any of this
+  consistently", "depends mostly on the sampling noise" -> "follows the sampling noise more often than the
+  request" (also intro bullet 2); Sec. 7.3 retitled "The recovered value follows the sampling noise more often than
+  the request"; the discussion no longer says generators follow what they see more readily than what they are
+  told, only that LTX-2 continues a shown fall. Highlights 3-5 softened the same way (72-81 characters).
+- `cover_letter.tex`: the findings sentence matches the new abstract (still one page).
+- Registry: anchors of ivc:001, 002, 051, 070, 151 moved in place (ids kept); 14 entries appended (ivc:332-345:
+  the 19s, the fives, four, eight, nine, the two prompt claims, the selection check's 24, 27, "no p below 0.01",
+  0.04, and 14.78/20.29). All match on `--find`.
+- PDF: 39 pages, the same two small overfull boxes as before (checked against a build of the previous text).
+  Backups of main.tex, highlights, cover letter and the registry in scratchpad `before_groupA/` (session-only).
+- Result: `PROVENANCE.md` regenerated: 1,400 entries, 1,356 match, no errors or missing anchors, all `ivc:` entries
+  pass, only the 8 known MISMATCHes in the WACV `paper/`. Staging refreshed (169 non-video files re-hashed, all
+  pass `sha256sum -c`; the new script and `selection_check.json` are in), so HF is behind until the authors
+  re-run the upload.
+
+## 2026-12-05 (later) — scope review, Group D: clarity (authors: "yes, start group D")
+
+- Wrong referent fixed (Sec. 7.4, "Continuation of a prefix"): "Its valid rate falls with gravity …" is about
+  LTX-2's frame-channel projectile but followed a sentence ending on HunyuanVideo-1.5. It now follows the LTX-2
+  result directly and names the model ("LTX-2's valid rate …"); the Wan2.2/HunyuanVideo sentence comes after it.
+- Contribution 3 rewritten around the findings instead of listing the side items: text values not realized,
+  the realized value follows the sampling noise more often than the request, one model follows a value shown in
+  frames, two plausibility raters do not detect this consistently; the text-channel result does not depend on
+  seed control and holds in shaded scenes and in photographed projectile scenes.
+- Header comment of `main.tex` corrected (it still said the numbers were not registered against the file and
+  that red TODOs were open; no `\todo` is used).
+- Registry: one anchor moved in place ("LTX-2's valid rate falls …", id kept); two entries appended (ivc:346
+  "nine", ivc:347 "two" in contribution 3). Both match.
+- PDF: 39 pages, the same two small overfull boxes. Backups in scratchpad `before_groupD/` (session-only).
+- Result: `PROVENANCE.md` regenerated: 1,402 entries, 1,358 match, no errors or missing anchors, all 347 `ivc:`
+  entries pass, only the 8 known MISMATCHes in the WACV `paper/`. Staging refreshed (169 non-video files, all
+  pass `sha256sum -c`).
+
+## 2026-12-06 — scope review, Group B: leftovers from the earlier story removed (authors: "yes, start group B")
+
+- Extrapolation gap (EG) removed: it was defined in Eq. 1 next to PRE and never reported. Eq. 1 now defines PRE
+  only, said to be reported for the positive control and in Table E.1 (new label `tab:full`); `\EG` macro
+  deleted. $S_\text{out}$ stays (Spearman's rho over the full grid, PRE out of range in Table E.1).
+- Definition 1 linked to the slope (Sec. 3.2): if G is epsilon-faithful on $S_\text{in}$, the expected
+  $\hat\theta$ is $\theta_i+d_i$ with $|d_i|\le\epsilon$, so the slope of the expected $\hat\theta$ on the grid
+  differs from one by at most $\epsilon\sum_i|\theta_i-\bar\theta|/\sum_i(\theta_i-\bar\theta)^2$ (Jensen, then
+  the slope's linearity; for the projectile's in-range grid the factor is 0.24). New label `def:faithful`.
+- Sec. 4.1 now opens with the three swept systems; the pendulum (frequency, damping) and spring-mass system are
+  named as the rest of the released suite, used only in the positive control (checked: they are in
+  `positive_control.json` and in no sweep). Two periods at the lowest pendulum frequency take 6.3 s, longer than
+  every generator's clip (0.7-6.1 s).
+- "metre(s)" -> "meter(s)" in two places (American spelling, as the guide asks).
+- Registry: anchors of four entries moved in place (sweep scenes line, 40 px per meter, the projectile recovery
+  line, the "1--2 s" durations entry); three entries appended (ivc:348 "three", ivc:349 periods vs clip lengths,
+  qualitative; ivc:350 "only in the positive control"). All match.
+- PDF: 39 pages, the same two small overfull boxes, no undefined references. Backups in scratchpad
+  `before_groupB/` (session-only).
+- Result: `reproduce_numbers.py --write-md` 1,405 entries, 1,360 match, 17 qualitative; the 8 mismatches are the
+  known ones in the old WACV `paper/` files; every ivc entry passes. Release staging refreshed, hashes verified.
+
+## 2026-12-06 — scope review, Group C: side material demoted to the appendices (authors: "yes, start group C")
+
+Nothing was deleted: every number that left the main text moved to an appendix with its registry entry (no
+registry entry removed, so no id changed).
+- Two trackers (Sec. 5): one sentence now (973 of 1,007 confirmed, five disagree, pointer to Appendix A). The
+  case-by-case text and the five-clip figure moved verbatim to a new paragraph "Tracker disagreements" in
+  Appendix A (now Fig. A.1). Main-text figures after it renumber: failures Fig. 4, photo Fig. 5, frame Fig. 6.
+- Photo pilot (Sec. 7.3): one clause ("its wording was corrected after a discarded pilot"); the "large blue
+  rubber ball" story with Wan2.2-I2V-A14B's 27 of 28 clips moved to Appendix D, Prompts. The limitation sentence
+  on the corrected prompt stays.
+- Wan2.2-I2V-A14B bouncing-ball request share (0.82 at e=0.2, 0.96 to 0.99 elsewhere), the seed-free tier's
+  valid-rate comparison (5 of 21 pairs at p<0.01; the text now names the test, Fisher's exact, as the registry
+  records) and the raters' scale use (6 of 2,736 "2", 53% "5", 25 "5") moved to Appendix E, renamed "Further
+  text-channel results", as three short paragraphs.
+- Cosmos-Predict2-2B first second (Sec. 7.4): shortened ("exploratory" kept, pointer to Fig. 6e); numbers kept.
+- Main text (Introduction to Conclusion, source words) 6,738 -> 6,459. PDF 40 pages (39 before; the appendix
+  grew by the moved figure), same two small overfull boxes, no undefined references.
+- Registry: 10 anchor strings moved in place, covering 21 entries (trackers, Wan, seed-free, Cosmos, raters,
+  photo pilot). README and RESUME
+  figure numbers updated (Fig. 4 -> A.1 for the tracker figure, Fig. 7(a) -> 6(a), photo Fig. 6 -> 5).
+- Result: `reproduce_numbers.py --write-md` 1,405 entries, 1,360 match, 17 qualitative, no anchor errors; the 8
+  mismatches are the known ones in the old WACV `paper/` files; every ivc entry passes. Release staging
+  refreshed, hashes verified.
+
+## 2026-12-06 — submission package and step 12, final verification (authors: "yes, do 4 and 5")
+
+- Figure files (IVC guide: vector EPS/PDF with fonts embedded, embedded images at least 300 dpi, one file per
+  figure named Figure_1, ...): all seven figure PDFs meet it (one page each, every font embedded, every embedded
+  image at 300 dpi at the drawn width of 5.6 in).
+- Editorial Manager keeps no subfolders, so the new `paper_ivc/make_submission.py` builds a flat
+  `paper_ivc/submission/`: main.tex with the 11 tables inlined and the figures renamed Figure_1 to Figure_6 and
+  Figure_A1 (the tracker figure), refs.bib, main.bbl, the figure files, main.pdf built from the package alone,
+  Highlights.txt, Graphical_abstract.tif and Cover_letter.pdf (compiled at build time, since it prints the
+  date). The package's main.pdf is pixel-identical to `paper_ivc/main.pdf` on all 40 pages (the inlining
+  reproduces the two spaces `\input` leaves after a table; a first version shifted four tables by 1.8 pt).
+- Step 12, result files: the 23 files in `results_v2/` that the analysis scripts write were regenerated from
+  the per-clip records into the scratchpad and compared field by field (floats to 1e-9). 21 are identical.
+  `photo_control.json` is identical apart from the CoTracker fields (the committed run used `--cotracker`, the
+  check did not). `validity_reanalysis.json`, the step 1 record of the 630 v1 clips (2026-10-15), gives 45 shape
+  failures instead of 50 under the current validity code; no IVC number uses it, so it stays as the step 1
+  record.
+- Step 12, tables and figures: all 11 tables regenerate byte-identical; all seven figures and the graphical
+  abstract regenerate pixel-identical, with an identical manifest.
+- Step 12, guide: Figure 2 (pipeline) was never cited in the text; one sentence now opens Sec. 4 and cites it.
+  Every other figure and table is cited. Abstract 248 words, 6 keywords, 5 highlights (longest 81 characters),
+  main text about 5,450 words (limit 4,500-7,500); README counts updated (246 -> 248, about 5,500 -> 5,450).
+- Step 12, compile: the master and the package build with no undefined reference or citation and the same two
+  small overfull boxes. BibTeX warns of empty pages for four references: three are ICLR or NeurIPS papers, which
+  have no page numbers; PhysGen (ECCV 2024) could get its LNCS pages.
+- Step 12, registry (rerun 2026-12-07 after the Figure 2 sentence; the 2026-12-06 run was cut off): 1,405
+  entries, 1,360 match, 17 qualitative, no anchor errors; all 350 ivc entries pass; the 8 mismatches are the
+  known ones in the old WACV `paper/` files. Release staging refreshed, hashes verified; package rebuilt.
+
+## 2026-12-07 — scope review, second pass, Group E: the gap stated against the concurrent work (authors: "start with Group E")
+
+A second reviewer-style pass (same instruction as Groups A-D) proposed Groups E-H. Group E: the introduction said
+existing readouts measure "a model's default behavior, not its response to a requested value", which Sec. 2's own
+PhysicsLENS and PhysResponse passages contradict (checked against the PhysResponse PDF: ten image-to-video models,
+gravity, friction and speed in the prompt, seed 0 only, Table 2 titled "No model follows the prompted physics";
+it never asks what the recovered value follows).
+- Abstract: "yet physics benchmarks ask" -> "yet most physics benchmarks ask" (249 words).
+- Introduction, paragraph 2: the readouts sentence ends at "default behavior"; new: "Concurrent studies have begun to
+  test the response to a stated value, with human raters [PhysicsLENS] or a fitted simulator [PhysResponse], and
+  report that the stated physics is largely ignored. Neither asks what the realized value follows instead."
+- Limitations: "Concurrent work on rendered household scenes reaches the same conclusion for prompted gravity,
+  friction and speed [PhysResponse]."
+- `cover_letter.tex`: the same correction (still one page).
+- No number added and no anchored line changed. PDF 40 pages, the same two small overfull boxes, no undefined
+  references; two "float too large" warnings (frame table 15.9 pt, full table 13.4 pt) are old: a build of the
+  pre-edit text gives the same. Package rebuilt, pixel-identical to the master. Backups in scratchpad
+  `before_groupE/` (session-only).
+- The authors confirmed (2026-12-07) that WACV rejected the earlier version, so the cover letter's "not under
+  consideration elsewhere" holds (`RESUME.md`).
+- Result: `reproduce_numbers.py --write-md` 1,405 entries, 1,360 match, 17 qualitative, no anchor errors; the 8
+  mismatches are the known ones in the old WACV `paper/` files; every ivc entry passes.
+
+## 2026-12-07 — earlier version cited; scope review Group F: the frame channel as the contrast (authors: "yes, cite the preprint, then start group F")
+
+- Preprint: `refs.bib` gains `khanbayov2026physweeppreprint` (arXiv:2609.06207, DOI 10.48550/arXiv.2609.06207;
+  record checked on arxiv.org: title "PhysWeep: Does a Video Generator Realize the Physics You Ask For?", both
+  authors, v1 only, 5 Sep 2026, cs.CV, three generators and six sweep axes; PhysResponse cites it as ref. 18). The
+  introduction ends with "An earlier version of this study, with three generators and a fit-quality gate in place
+  of the validity layer, is available as a preprint" (the earlier text in `paper/` names the R^2 gate as the only
+  rejection). Appendix D: "the WACV version" -> "the earlier version [preprint]"; a source comment likewise.
+  `cover_letter.tex` names the preprint; to stay on one page the gap sentence and the AI sentence were shortened
+  (content unchanged).
+- Group F, intro bullet 3: LTX-2 follows the shown acceleration "although it ignores the same value stated in
+  text"; "Models conditioned on a first and a last frame" -> "on two key frames" (the projectile's second key frame
+  is the middle one, Sec. 4.2).
+- Group F, Discussion: "The same model ignores the value when it is stated in text, so for LTX-2 the failure is not
+  that it cannot render falls of different accelerations, but that the stated value does not reach the motion."
+- Group F, Sec. 7.4: "It is the only slope near one in the study" -> "No other generator and system has a slope
+  interval that excludes zero and contains one" (checked over every slope interval in `results_v2/`: only LTX-2's
+  projectile, frame channel, in the structured and photo runs and both fit windows). "Two other slopes have
+  intervals that exclude zero ... and HunyuanVideo-1.5 on the slide in the seed-free tier (0.27)" -> "One other
+  frame-channel slope excludes zero over both clips and sweeps, and it is small: Wan2.2-I2V-A14B ... LTX-2 on the
+  bouncing ball excludes zero over clips but not over sweeps" (its clip interval is 0.02 to 0.54, its sweep
+  interval -0.02 to 0.63; the HunyuanVideo-1.5 seed-free slope is a text-channel result, already in Sec. 7.3).
+- Registry: anchors of four entries moved in place (ivc ids kept: the 0.92 bullet, the 0.19/0.004 line, the Wan2.2
+  slide line, the prompt-wording claim); the seed-free 0.27 claim re-anchored on the seed-free paragraph; seven
+  entries appended (ivc:351 "three" from the v1 pilot files, ivc:352 the gate-only claim, ivc:353-357 the
+  Group F claims). All match.
+- PDF 41 pages (40 before; the added text moves a float), the same two small overfull boxes and the same two old
+  float warnings, no undefined references. Main text (Introduction to Conclusion, source words) 6,619 before Group
+  E -> 6,749 now; README estimate updated to about 5,600. Backups in scratchpad `before_groupF/` (session-only).
+- Result: `reproduce_numbers.py --write-md` 1,412 entries, 1,367 match, 17 qualitative, no anchor errors; the 8
+  mismatches are the known ones in the old WACV `paper/` files; all 357 ivc entries pass. Release staging refreshed
+  (169 non-video files re-hashed, all pass `sha256sum -c`); package rebuilt, pixel-identical to the master on all
+  41 pages, cover letter one page.
+
+## 2026-12-07 — scope review Group G: the robustness checks get their own subsection
+
+- The two robustness checks of the text-channel result (no seed control; the shaded and photo scenes) now sit
+  under their own subsection, "The text-channel result without seed control and in other scenes"
+  (`\label{sec:robust}`), placed after the noise-share table, with one opening sentence: "The following checks ask
+  whether the text-channel result depends on seed control or on the drawn scenes." Results now run 7.3 noise, 7.4
+  robustness, 7.5 frame channel, 7.6 raters; the pointer in Sec. 4.1 reads "Section 7.4". No number changed and no
+  registry entry was added (the heading and sentence carry no numbers).
+- PDF 41 pages, the same two small overfull boxes and two old float warnings, no undefined references. Source words
+  (Introduction to CRediT) 6,749 -> 6,777. Backups in scratchpad `before_groupG/` (session-only).
+- Result: `reproduce_numbers.py --write-md` 1,412 entries, 1,367 match, 17 qualitative, no anchor errors; the 8
+  mismatches are the known ones in the old WACV `paper/` files; all 357 ivc entries pass. Package rebuilt,
+  pixel-identical to the master on 41 pages, cover letter one page.
+
+## 2026-12-07 — scope review Group H: the in-range set and the prompt words (second pass complete)
+
+- Sec. 3.2: "an in-range set $S_\text{in}$, values common in everyday video, and an out-of-range set" (only 9.8 of
+  the five gravity values is common) -> "an in-range set $S_\text{in}$ around an everyday value (Earth's gravity, a
+  normal bouncy ball, a surface with moderate friction) and an out-of-range set $S_\text{out}$ of extreme values
+  (Table 1)". The wording follows the prompts (`physweep/prompts.py`): the in-range prompts say "normal Earth-like
+  gravity" (at 7 and 9.8), "a normal bouncy ball", "a normal surface with moderate friction"; every out-of-range
+  value lies outside the in-range interval and its prompt says "extremely", "almost frictionless" or "barely
+  bounces".
+- Sec. 3.2, new sentence after the scale argument: "The slope uses only $S_\text{in}$, so that a flat slope cannot
+  be put down to extrapolation; $S_\text{out}$ enters through Spearman's $\rho$ and the recovery error" (Table E.1
+  reports rho and PRE_out).
+- Sec. 3.2, new sentence after "only the number changes": "For the projectile the words change as well, from
+  ``weak gravity, slow floaty fall'' at the lowest in-range value to ``strong gravity, fast falling speed'' at the
+  two highest, so a generator that followed only the words, on any scale, would also give a positive slope."
+  (In-range words: 5 weak; 7 and 9.8 normal Earth-like; 12 and 15 strong. The least-squares slope of that word
+  level on g is positive.)
+- Registry: the anchor of the "only the number changes" entry moved in place (id kept); seven entries appended
+  (ivc:358-364: the everyday values, the extreme out-of-range values, S_out in rho and PRE_out, the weak words at
+  the lowest value, "two" and "the two highest" strong values, the positive word-only slope). A first version of
+  the extreme-values check required "extremely" in every out-of-range prompt and failed on e = 0.2 ("a dead,
+  unbouncy ball that barely bounces at all"); the check, not the text, was too narrow and was rewritten as above.
+- PDF 41 pages, the same two small overfull boxes and two old float warnings, no undefined references. Source words
+  (Introduction to CRediT) 6,778 -> 6,863; README estimate of counted words now about 5,700. Backups in scratchpad
+  `before_groupH/` (session-only).
+- Result: `reproduce_numbers.py --write-md` 1,419 entries, 1,374 match, 17 qualitative, no anchor errors; the 8
+  mismatches are the known ones in the old WACV `paper/` files; all 364 ivc entries pass. Release staging refreshed
+  (169 non-video files re-hashed, all pass `sha256sum -c`); package rebuilt, pixel-identical to the master on all
+  41 pages, cover letter unchanged (one page). The scope review's second pass (Groups E-H) is complete.

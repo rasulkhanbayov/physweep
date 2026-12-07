@@ -111,9 +111,9 @@ We submit our manuscript,
 for consideration as a research article in \textit{Image and Vision Computing}.
 
 Image-to-video generators are increasingly used as controllable simulators, for example to produce training
-data or to illustrate physical behavior. The benchmarks that evaluate them ask whether a clip looks
-physically plausible. They do not ask whether the clip realizes the physical parameter that was requested,
-and a clip can look plausible while realizing a very different value. PhysWeep measures this directly. A
+data or to illustrate physical behavior. Most physics benchmarks ask whether a clip looks physically
+plausible, yet a clip can look plausible and realize a very different value. Concurrent studies find requested
+values largely ignored but do not ask what the realized value follows instead; PhysWeep measures both. A
 known parameter (gravity, restitution or friction) drives a rendered scene, the generator is asked to
 realize it through a text prompt or through conditioning frames, and the parameter is recovered from the
 pixels by tracking and a closed-form physical fit. A recovery counts only if the clip passes validity
@@ -124,8 +124,9 @@ The validity checks turn out to be necessary: when we inject fragmented, duplica
 they fit the physical law almost perfectly while their estimates are off by 50 to 538 percent. On nine open
 generators and 2,736 text-conditioned clips, 37 percent are valid measurements, and the recovered value does
 not follow the request. The confidence interval of the in-range slope contains zero for all 24 model and
-system pairs with enough valid clips, and the sampling noise explains the recovered value more often than
-the request does. The same holds in projectile scenes rebuilt from photographed rooms. Given conditioning
+system pairs with enough valid clips and excludes a faithful slope of one for 19, and the sampling noise
+explains the recovered value more often than the request does. In projectile scenes rebuilt from
+photographed rooms, the intervals still contain zero. Given conditioning
 frames instead of text, one model, LTX-2, continues a fall with the acceleration it was shown (slope 0.92,
 95\% confidence interval 0.29 to 1.46). Two vision-language plausibility raters track neither faithfulness
 nor measurement validity consistently.
@@ -141,9 +142,9 @@ We release the scenes, generated clips, tracks, validity labels, per-clip result
 \url{https://huggingface.co/datasets/rasulkhanbayov/physweep}. The released records are the data the paper's numbers are computed from. The videos
 of two generators are withheld because of their license terms, while their per-clip records are included.
 
-This manuscript is original, has not been published, is not under consideration elsewhere, and has been
-approved by both authors. The authors declare no competing interests, and the work received no specific
-funding. The use of generative AI in preparing the manuscript is declared in the manuscript.
+This manuscript is original and unpublished, is not under consideration elsewhere, and has been approved by
+both authors; an earlier version without the validity checks is available as a preprint (arXiv:2609.06207). The authors declare no competing interests, and the work received no specific
+funding. Generative AI use is declared in the manuscript.
 
 Thank you for considering our manuscript for publication in \textit{Image and Vision Computing}.
 

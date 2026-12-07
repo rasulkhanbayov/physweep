@@ -20,14 +20,18 @@ comes from, see `PROVENANCE.md`.
   figures onto ours).
 - Step 11 started 2026-11-28: first full draft in `paper_ivc/` (elsarticle, 28 pages, compiles; open items in
   `paper_ivc/README.md`). The WACV text in `paper/` is unchanged.
-- Not started: step 12 (final verification). Step 9 (dataset release) is built but not uploaded.
+- Step 9 (dataset release) done 2026-12-05: uploaded by the authors, public at
+  https://huggingface.co/datasets/rasulkhanbayov/physweep (DOI 10.57967/hf/12184); re-upload after code or
+  results change (`archive/release_to_hf.py --upload --reuse-staging`, then `--check`). Step 12 (final verification)
+  done 2026-12-06 (`LOG.md`): the revision is ready to submit; the authors still upload it and fill in the
+  declarations form. Build the upload folder with `python3 paper_ivc/make_submission.py` on the day.
 - 2026-11-29: realistic-scene check prepared (`results_v2/PHOTO_CHECK.md`): photo scenes, colour tracker
   (validity amendment 4), CPU positive control passed. Pilot 1 ran and was checked the same day: the prompt
   word "large" made Wan2.2-A14B (and sometimes DynamiCrafter and Cosmos) add a big ball, so the prompt was
   amended (amendment 5, "a blue ball …") and pilot 1 moved to `runs/photo_{text,frame}_pilot1`. Pilot 2 ran
   and was checked (Wan2.2 21/28 valid; see PHOTO_CHECK.md "Pilot 2"). Main run done and analysed 2026-11-30
   (PHOTO_CHECK.md "Results"): text-channel null holds on photo scenes (3 models read, Cosmos rate only); the
-  LTX-2 frame-channel slope stays above 0. Written into `paper_ivc/` 2026-12-01 (Sec. 7.3, Table 6, Fig. 6).
+  LTX-2 frame-channel slope stays above 0. Written into `paper_ivc/` 2026-12-01 (now Sec. 7.4, Table 6, Fig. 5).
   Also 2026-12-01: appendices B and D written, Table 7 restructured, every number of `paper_ivc/main.tex`
   registered (ids `ivc:NNN`). Figure display upgraded (faded strobes at generator resolution) in `v2_figure_options.py`; options
   not yet chosen.
@@ -41,7 +45,7 @@ comes from, see `PROVENANCE.md`.
   builder, `archive/release_to_hf.py` (card `archive/release_card.md`), tested without uploading. The authors
   run the upload. HunyuanVideo-1.5: no figure shows its frames any more (Figs. 4 and 5 redrawn, captions and
   limitations say why) and its videos stay out of the release. 2026-12-05: LTX-2 treated the same way, as a
-  precaution (authors' decision; no email to Lightricks): Fig. 4 tracks on the input frame, Fig. 7(a) bottom
+  precaution (authors' decision; no email to Lightricks): Fig. A.1 tracks on the input frame, Fig. 6(a) bottom
   row redrawn by our renderer at the tracked positions, videos not released.
   Later on 2026-12-05: graphical abstract made (`figures/graphical_abstract.{tif,pdf,png}`, `fig_graphical` in
   `v2_figures.py`), postal address added (PO Box 34110, Education City), and `paper_ivc/cover_letter.tex`
@@ -50,7 +54,16 @@ comes from, see `PROVENANCE.md`.
   public; the link is in `main.tex` (contributions, Data availability, reference [dataset]) and the cover letter.
   DOI 10.57967/hf/12184 is in the reference. Still needed for submission: the figures as separate files and
   the declarations form (`paper_ivc/README.md`).
-- `paper/main.tex` is still the submitted WACV text with v1 numbers; only Table 1's ω grid is fixed.
+  Scope review 2026-12-05/06: Groups A (main claims stated precisely, a selection check added), D (clarity)
+  B (EG removed, Definition 1 linked to the slope, three swept systems first) and C (side material moved to
+  Appendices A, D, E) done (`paper_ivc/README.md`, `LOG.md`). Second pass 2026-12-07: Group E (gap stated against
+  PhysicsLENS and PhysResponse), the preprint citation, Group F (frame channel as the contrast) and Group G
+  (robustness checks in their own Sec. 7.4) and Group H (in-range set defined, why the slope uses it, the
+  projectile's in-range prompt words) done; the second pass is complete (`paper_ivc/README.md`).
+- `paper/main.tex` is still the submitted WACV text with v1 numbers; only Table 1's ω grid is fixed. WACV rejected
+  it (confirmed by the authors 2026-12-07), so the IVC cover letter's "not under consideration elsewhere" holds.
+  An earlier version is public as arXiv:2609.06207 (PhysResponse cites it as its ref. 18); the IVC text and cover letter
+  cite it as `khanbayov2026physweeppreprint` since 2026-12-07 (authors' decision).
 
 ## Open items found while archiving (fix during the rewrite)
 

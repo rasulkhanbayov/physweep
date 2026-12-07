@@ -1,0 +1,1238 @@
+%% PhysWeep -- Image and Vision Computing submission (draft started 2026-11-28)
+%% Build:  $BASE/envs/tex/bin/tectonic main.tex      (from REVISION/paper_ivc)
+%% Status: submission draft. Every number in this file is registered against this file in
+%% code/experiments/reproduce_numbers.py (ids ivc:NNN; ledger ../PROVENANCE.md, regenerated with --write-md).
+%% Tables come from code/experiments/v2_paper_tables.py, figures from code/experiments/v2_figures.py.
+%% Red \todo{} marks a decision that belongs to the authors; none is open.
+\documentclass[preprint,12pt]{elsarticle}   % switch to [preprint,review,12pt] for double spacing if the guide asks
+
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,array,graphicx,xcolor}
+\usepackage[hidelinks]{hyperref}
+\expandafter\def\expandafter\UrlBreaks\expandafter{\UrlBreaks\do\-}   % long URLs in the references break at hyphens
+\usepackage{siunitx}
+\usepackage{lineno}
+
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\thetah}{\hat\theta}
+\newcommand{\PRE}{\mathrm{PRE}}
+\newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
+
+\journal{Image and Vision Computing}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{PhysWeep: measuring whether image-to-video generators realize a requested physical parameter}
+
+\author[1]{Rasul Khanbayov\corref{cor1}}
+\ead{rakh90100@hbku.edu.qa}
+\author[1]{Hasan Kurban}
+\cortext[cor1]{Corresponding author.}
+\affiliation[1]{organization={College of Science and Engineering, Hamad Bin Khalifa University},
+                addressline={PO Box 34110, Education City},
+                city={Doha},
+                country={Qatar}}
+
+\begin{abstract}
+Image-to-video generators are increasingly used as controllable simulators, yet most physics benchmarks ask
+whether a clip looks plausible, not whether it realizes the requested physical parameter. We present
+PhysWeep, a measurement protocol for parameter faithfulness. A known parameter (gravity, restitution or
+friction) drives a rendered scene, the generator is asked to realize it through a text prompt or
+conditioning frames, and the parameter is recovered from the pixels by tracking and a closed-form
+physical fit. A recovery counts only if the clip passes validity checks for a single, intact object under
+a fixed camera, and a crossed design of request, scene and sampling noise attributes what the recovered
+value depends on. Artifact injection shows the checks are needed:
+fragmented, duplicated or growing objects fit the physical law almost perfectly while their estimates are
+off by 50 to 538 percent. On nine open generators and 2,736 text-conditioned clips, 37 percent are valid
+measurements, and the recovered value does not follow the request: the in-range slope's confidence
+interval contains zero for all 24 model and system pairs with enough valid clips and excludes a faithful
+slope of one for 19, and sampling noise explains the recovered value more often than the request.
+In projectile scenes rebuilt from photographed rooms, the intervals still contain zero.
+Given conditioning frames instead of text, one model, LTX-2, continues a fall with the acceleration it
+was shown (slope 0.92, 95\% confidence interval 0.29 to 1.46). Two vision-language plausibility raters
+track neither faithfulness nor measurement validity consistently.
+\end{abstract}
+
+\begin{keyword}
+video generation \sep physical plausibility \sep evaluation protocol \sep physical parameter estimation
+\sep object tracking \sep image-to-video
+\end{keyword}
+
+\end{frontmatter}
+
+\linenumbers
+
+%% ============================================================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Video generators are increasingly described as world simulators: sources of training data for robots,
+stand-ins for physics engines, tools for teaching and design
+\citep{brooks2024sora,agarwal2025cosmos,roadmap2025visualworld,embodiedworld2026}. A user who asks such a
+model for a ball that falls under Moon gravity expects the generated motion to realize that gravity. Whether
+it does is a quantitative question. The realized gravity is a number that can be read from the pixels, and
+it either moves with the request or it does not.
+
+The benchmarks that currently measure physics in generated video answer a different question. Human or
+vision-language model (VLM) raters judge whether a clip obeys physical commonsense
+\citep{bansal2024videophy,bansal2025videophy2,meng2024phygenbench,phyworldbench2025,vbench2_2025,li2025worldmodelbench,phyground2026,zhang2026physioneval},
+so they score plausibility: whether the motion looks physical. A clip can be entirely plausible and realize
+the wrong parameter. Figure~\ref{fig:teaser} shows three clips from one generator that were asked for
+gravities of 1.6, 9.8 and 25\,m\,s$^{-2}$; the ball falls along the same smooth path each time.
+Quantitative readouts of generated motion exist \citep{motamed2025physicsiq,li2025pisa,zhang2025morpheus,thozhiyoor2026gravity},
+but they compare generated video with real footage or measure a model's default behavior. Concurrent studies
+have begun to test the response to a stated value, with human raters \citep{milkey2026physicslens} or a fitted
+simulator \citep{li2026physresponse}, and report that the stated physics is largely ignored. Neither asks what
+the realized value follows instead.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{Figure_1.pdf}
+\caption{(a) Three clips from Wan2.2-I2V-A14B that differ only in the requested gravity (scene seed 0, noise
+seed 1000). Top: the request read literally, the first frame's ball dropped from rest under $g$. Bottom: the
+generated clip. Each tile overlays eight equal times over the 0.71\,s the ball needs to reach the floor under
+9.8\,m\,s$^{-2}$, earlier positions fainter; light blue: the start height; dashed (bottom row): the physical
+path over the same time, with an open circle where physics puts the ball at the last time. Each tile also gives
+the floor contact: at 1.77, 0.71 and 0.45\,s under the request, at 1.81, 1.25 and 1.31\,s in the generated clips.
+Recovered $\hat g$ = $-0.05$, 0.34 and 0.17. (b) Median recovered $\hat g$ against requested $g$, valid
+projectile clips, all nine generators; dashed: $\hat g = g$; shaded: in-range grid. The medians of the other
+eight generators (all but HunyuanVideo-1.5) stay between $-1.1$ and 0.9.}
+\label{fig:teaser}
+\end{figure}
+
+Measuring that response raises three problems. First, the parameter must be recovered from generated pixels
+without labels. Second, a recovered value is a measurement only if the clip shows what the physical law
+assumes: one intact object, moving under a fixed camera. Generated objects fragment, duplicate and grow, and
+a curve fit does not notice. In our artifact-injection test, clips with these defects fit the physical law
+almost perfectly while their estimates are off by 50 to 538 percent (Section~\ref{sec:validation}). Third,
+the recovered value can depend on the request, on the conditioning scene, or on the sampling noise. A design
+that changes these together cannot tell which one the generator follows.
+
+PhysWeep addresses the three problems in turn. A deterministic renderer draws a scene with a known parameter
+$\theta$; the generator is asked to realize $\theta$ either through a text prompt with the first frame or
+through conditioning frames whose motion implies $\theta$; and $\thetah$ is recovered by tracking the object
+and fitting the law in closed form. A validity layer accepts a recovery only if the clip passes checks for a
+single object of stable size under a fixed camera, and a second tracker confirms it. A fully crossed design
+of request, scene seed and noise seed lets a variance decomposition attribute $\thetah$ to each factor. A
+simulator positive control, the artifact-injection test and the agreement of two trackers validate the
+measurement before any generator is run.
+
+We apply the protocol to nine open image-to-video generators released between 2023 and 2026, on three
+physical systems (projectile, bouncing ball, inclined slide), in 5,992 generated clips. The results are
+consistent across models:
+\begin{itemize}
+\item Text-specified parameters are not realized. For all 24 model and system pairs with enough valid clips,
+the 95\% confidence interval of the in-range slope of $\thetah$ on $\theta$ contains zero, and for 19 of them
+it also excludes the faithful slope of one; the other five intervals are too wide to exclude either value.
+The intervals still contain zero when the projectile scene is rebuilt from photographed walls and floors.
+\item The recovered value follows the sampling noise more often than the request: the noise share of its
+variance is significant in 14 of 22 pairs, against 4 of 22 for the request.
+\item Parameters implied by conditioning frames get through in one case: LTX-2 continues a projectile with
+the acceleration it was shown (slope 0.92), although it ignores the same value stated in text. Models
+conditioned on two key frames interpolate between them at nearly constant speed.
+\item 63 percent of the main sweep's clips are not valid measurements, and two VLM plausibility raters, a 7B
+and a 30B model, track neither parameter error nor validity consistently.
+\end{itemize}
+
+Our contributions are:
+\begin{enumerate}
+\item A measurement protocol for parameter faithfulness in generated video, with a validity layer that
+rejects clips on which a physical fit is not a measurement, validated by a simulator positive control,
+artifact injection and two independent trackers (Sections~\ref{sec:protocol} and~\ref{sec:validation}).
+\item A crossed request, scene and noise design with a variance decomposition that attributes the recovered
+parameter to what the generator actually follows (Section~\ref{sec:problem}).
+\item Evidence from nine open generators that a value requested in text is not realized, that the realized
+value follows the sampling noise more often than the request, and that one model follows a value shown in
+conditioning frames; two plausibility raters do not detect this consistently. The text-channel result does
+not depend on seed control and holds in shaded scenes and in photographed projectile scenes
+(Section~\ref{sec:results}).
+\item The scenes, generated clips, tracks, validity labels and code, released for re-checking
+\citep{khanbayov2026physweepdata}.
+\end{enumerate}
+An earlier version of this study, with three generators and a fit-quality gate in place of the validity
+layer, is available as a preprint \citep{khanbayov2026physweeppreprint}.
+
+%% ============================================================================================================
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Physical plausibility of generated video}
+Most physics benchmarks for video generation ask raters whether a clip respects physical commonsense.
+VideoPhy and VideoPhy-2 collect human and learned judgements on generated clips
+\citep{bansal2024videophy,bansal2025videophy2}; PhyGenBench, PhyWorldBench and T2VPhysBench organize prompts
+by physical law \citep{meng2024phygenbench,phyworldbench2025,t2vphysbench2025}; VBench-2.0 and
+WorldModelBench add physics dimensions to broad generation benchmarks \citep{vbench2_2025,li2025worldmodelbench};
+PhyGround and Physion-Eval study how reliable such judgements are \citep{phyground2026,zhang2026physioneval};
+LikePhys scores plausibility by likelihood \citep{likephys2025}. PhysicsLENS comes closest to a requested
+value: it keeps the conditioning frame fixed, states a physical property in the scene description, and has
+human raters judge whether the video honors it, finding that plausible-looking videos often ignore the stated
+property \citep{milkey2026physicslens}. These benchmarks measure whether motion looks
+right. They do not fix a physical parameter and check whether the generated motion realizes it, which is
+the question here. Our rater experiment (Section~\ref{sec:raters}) tests directly whether plausibility scores
+carry information about parameter error.
+
+\paragraph{Quantitative physics readouts}
+A smaller group reads physical quantities from generated video. Physics-IQ compares generated continuations
+of real experiments with the recorded outcome \citep{motamed2025physicsiq}. PISA measures falling objects to
+guide physics post-training \citep{li2025pisa}, and the Morpheus benchmark fits conservation laws to
+trajectories from real physical experiments \citep{zhang2025morpheus}. Thozhiyoor et al.~\citep{thozhiyoor2026gravity} recover
+an effective gravity from generated falls and find it consistently below Earth gravity, and Principia tests
+calibration-free relations between two objects that obey the same law \citep{thozhiyoor2026principia}.
+Motion Without State holds the law and the initial state fixed and shows that prompt wording and clip length
+shift the measured motion, including the apparent gravity \citep{li2026motionwithoutstate}; in a PhysWeep
+sweep both are held fixed and only the requested value changes. CRONOS tests whether
+predictions change consistently under counterfactual interventions \citep{begiristain2026cronos}, and
+Kang et al.~\citep{kang2025howfar} probe in- and out-of-distribution generalization on synthetic 2D physics with models
+trained from scratch. We share the readout with these works but ask a different question: whether the
+recovered value of a frozen generator moves with the value that was requested, and what it follows instead.
+PhysResponse, the work closest to ours, asks it too: it states gravity, friction or initial speed in the
+prompt of image-to-video models, recovers the effective value by fitting a simulator to tracked household
+objects, and finds that no model follows the prompted physics \citep{li2026physresponse}. It screens clips
+for measurability with a vision-language model and human checks, uses a single sampling seed, and
+fine-tunes generators on simulated videos. PhysWeep differs in three ways: it crosses the request with scene
+and noise seeds to attribute what the recovered value follows, it validates rule-based measurement checks by
+artifact injection, and it adds a frame channel in which the parameter is shown rather than named.
+
+\paragraph{Physical parameters from video}
+Estimating physical parameters from video is a classic system-identification problem; recent methods
+recover material parameters with differentiable simulation \citep{li2023pacnerf} or read dynamic properties
+from video foundation models \citep{inferring2025dynamic}. Point trackers such as CoTracker and CoTracker3
+\citep{karaev2023cotracker,karaev2024cotracker3} provide the second, independent track we use to confirm
+measurements. Our setting is simpler and stricter at once: the scenes are designed so that each parameter
+has a closed-form estimator, and the difficulty lies in deciding when a generated clip admits a measurement
+at all.
+
+\paragraph{Physics-aware generation}
+Several methods add physical control to generation, through simulation in the loop, force or parameter
+conditioning, or representation alignment
+\citep{liu2024physgen,gillman2025forceprompting,physchoreo2025,phyparam2026,videorepa2025,lapg2026}.
+SCENARIO evaluates its trained generator with a one-factor sweep that compares generated and ground-truth
+responses to a single parameter change \citep{yue2026scenario}. Such claims of control are exactly what a
+fixed external measurement can check; PhysWeep applies to any model
+that accepts an image with a prompt or conditioning frames.
+
+\paragraph{The sampling seed}
+For text-to-image diffusion, the initial noise fixed by the seed leaves a strong and recoverable imprint on
+the generated image \citep{xu2025goodseed}. Our decomposition asks the analogous question for generated
+dynamics, with the scene held fixed so that the seed's effect is not confounded with the input.
+
+%% ============================================================================================================
+\section{Problem and metrics}
+\label{sec:problem}
+
+\subsection{Parameter faithfulness}
+A physical system follows a known law with a scalar parameter $\theta$. From an initial state $s_0$ the
+renderer produces conditioning $c(s_0,\theta)$; a generator $G$, sampled with noise $z$, produces a clip
+$v=G(c(s_0,\theta);z)$; and an estimator $R$ recovers $\thetah=R(v)$ by tracking the object and fitting the
+law. We use the generator as a black box: no weights, activations or training data are needed.
+
+\begin{definition}[Parameter faithfulness]\label{def:faithful}
+$G$ is $\epsilon$-faithful on a set of values $S$ if $\mathbb{E}_{s_0,z}\,|R(G(c(s_0,\theta);z))-\theta|\le\epsilon$
+for every $\theta\in S$.
+\end{definition}
+
+Plausibility is a property of the clip alone: a rater scores whether $v$ looks physical, without reference to
+$\theta$. The two come apart whenever a clip is smooth and coherent but realizes the wrong parameter.
+
+\subsection{Metrics}
+Each system has a grid of requested values split into an in-range set $S_\text{in}$ around an everyday value
+(Earth's gravity, a normal bouncy ball, a surface with moderate friction) and an out-of-range set
+$S_\text{out}$ of extreme values (Table~\ref{tab:systems}). All metrics are computed on valid clips only
+(Section~\ref{sec:validity}), and the fraction of valid clips is reported alongside them.
+
+The \emph{faithfulness slope} $\beta$ is the least-squares slope of $\thetah$ on $\theta$ over $S_\text{in}$. It
+summarizes Definition~\ref{def:faithful} over the grid: if $G$ is $\epsilon$-faithful on $S_\text{in}$, then
+$\mathbb{E}\,\thetah=\theta_i+d_i$ with $|d_i|\le\epsilon$ at each grid value $\theta_i$, so the slope of
+$\mathbb{E}\,\thetah$ on $\theta_i$ differs from one by at most
+$\epsilon\sum_i|\theta_i-\bar\theta|/\sum_i(\theta_i-\bar\theta)^2$. Thus $\beta\approx1$ for a faithful
+generator, and $\beta\approx0$ for one that ignores the request. If a
+generator follows the request on a wrong length or time scale, for example because it does not know the
+renderer's pixel scale or the clip's frame rate, $\beta$ is multiplied by a positive factor (restitution, a
+ratio, has no scale), so $\beta\approx0$ means no response at any scale. The slope uses only $S_\text{in}$,
+so that a flat slope cannot be put down to extrapolation; $S_\text{out}$ enters through Spearman's $\rho$ and the recovery error.
+The prompts state the value as a
+number and describe its regime in words, such as ``like the Moon'' (Table~\ref{tab:prompts}); within the
+in-range grids of the bouncing ball and the slide only the number changes. For the projectile the words
+change as well, from ``weak gravity, slow floaty fall'' at the lowest in-range value to ``strong gravity,
+fast falling speed'' at the two highest, so a generator that followed only the words, on any scale, would
+also give a positive slope. Spearman's $\rho$ over the full grid measures whether the order of requests
+survives a wrong scale. The parameter recovery error,
+reported for the positive control and in Table~\ref{tab:full}, is
+\begin{equation}
+\PRE(S)=\frac{1}{|S|}\sum_{\theta_i\in S}\frac{1}{m_i}\sum_{j=1}^{m_i}\frac{|\thetah_{ij}-\theta_i|}{|\theta_i|+\delta},
+\end{equation}
+with $m_i$ valid clips at $\theta_i$ and a small $\delta$ for stability.
+
+\subsection{What the recovered value depends on}
+\label{sec:decomp}
+A generator that ignores the request still produces some $\thetah$, and the design can ask where it comes
+from. Every requested value is crossed with every scene seed $s$, which sets the rendered initial state, and
+every noise seed $z$, which sets the generator's sampling noise (Section~\ref{sec:design}). On the valid
+clips we fit the additive model
+\begin{equation}
+\thetah_{\theta s z}=\mu+a_\theta+b_s+c_z+\varepsilon
+\end{equation}
+with dummy-coded factors, and split the explained variance among request, scene and noise with the
+Lindeman--Merenda--Gold (Shapley) decomposition, which handles the missing cells left by invalid clips. Each
+share is corrected for chance with the adjusted-$R^2$ correction, and its significance is tested by permuting
+that factor's labels (500 permutations). A large request share means the generator follows the request; a
+large noise share means the same scene and request give different results under different noise; a large
+scene share means the conditioning layout fixes the result. \ref{app:prop} shows why this
+decomposition is needed: a fit of $\thetah$ on $\theta$ alone, such as a prior-reversion model, cannot
+distinguish a generator whose output is fixed by its noise seed from one that is merely noisy.
+
+\subsection{Uncertainty}
+Confidence intervals are 95\% percentile bootstrap intervals with 2,000 draws over clips. Clips that share a
+seed are not independent, so for the frame-channel results we also report a sweep-level bootstrap that
+resamples whole (scene seed, noise seed) passes over the grid, and we call a slope nonzero only if both
+intervals exclude zero.
+
+%% ============================================================================================================
+\section{The PhysWeep protocol}
+\label{sec:protocol}
+Figure~\ref{fig:pipeline} shows the protocol for one request: the rendered scene and the requested value go
+to a frozen generator, the clip is tracked and checked for validity, and a closed-form fit reads $\thetah$.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{Figure_2.pdf}
+\caption{The PhysWeep pipeline. A known $\theta$ (here $g=1.6$, one of seven values from 1.6 to 25) sets the
+request. The renderer draws the first frame from the scene seed; the generator receives it with a prompt that
+names the value (text channel) or with further frames whose motion implies it (frame channel: a second key
+frame, or the first 5 or 9 frames). Each of the nine frozen generators makes a clip; the noise seed sets
+its sampling noise. The filmstrips show the simulator's own clip (top) and the generated clip (bottom) at four
+equal times from 0 to 0.96\,s. Measurements, for the simulator (above) and the generated clip (below): the
+tracked ball; the object mask the validity checks of Section~\ref{sec:validity} read (1,007 of the 2,736
+text-channel clips are valid); the closed-form fit of the height over time, here $\hat g=-0.05$; and the
+sweep, $\thetah$ against $\theta$ over all requests (the simulator at scene seed 0, and this generator's
+median), from which we report slope, rank correlation and error and split the variance of $\thetah$ into
+request, scene-seed and noise-seed shares.
+Shown: the clip of Fig.~\ref{fig:teaser}a for $g=1.6$ (Wan2.2-I2V-A14B, scene seed 0, noise seed 1000).}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Systems and scenes}
+\label{sec:systems}
+The sweeps use three deterministic 2D systems that a 1--2\,s clip can identify (Table~\ref{tab:systems}).
+Each has a closed-form estimator: the projectile's vertical position is a
+parabola in time with curvature $g$; the bouncing ball's restitution is the square root of the ratio of
+successive bounce heights; and the slide's acceleration along a 60\textdegree{} incline gives the friction
+coefficient. The released suite also has a damped pendulum (frequency and damping) and a spring--mass system
+(stiffness). These need two or more oscillation periods to be identified, longer than most generators' clips,
+and appear only in the positive control (Section~\ref{sec:validation}).
+The sweep scenes are rendered at 24 frames per second over 1\,s with a single dark disk (radius 8\,px on a
+256\,px frame) and a scale of 40\,px per meter. The structured style used in all main runs draws the floor
+and the slope; a shaded style adds a gradient background, a textured floor, a shaded ball and a drop shadow
+(Fig.~\ref{fig:scenes}). In both styles all drawing outside the ball stays at gray levels the tracker
+ignores. A photo style, used for the projectile in one check (Section~\ref{sec:photo}), builds four rooms
+from photographed wall and floor textures (CC0, Poly Haven) tiled at their real-world size, with a shaded blue
+ball, soft shadows and the floor in perspective. It is rendered at 1536$\times$768 pixels and scaled to each
+generator's input size (Fig.~\ref{fig:photo}a); trajectory, ball size and scale are those of the structured
+scene.
+
+\begin{table}[!htbp]
+\centering
+\caption{Systems and parameter grids. The sweeps use the in-range values and the lowest and highest
+out-of-range values.}
+\label{tab:systems}
+\begin{tabular}{@{}llll@{}}
+\toprule
+System & $\theta$ & in-range & out-of-range (used) \\
+\midrule
+Projectile & gravity $g$ (m\,s$^{-2}$) & 5, 7, 9.8, 12, 15 & 1.6, 25 \\
+Bouncing ball & restitution $e$ & 0.6, 0.7, 0.8, 0.9 & 0.2, 0.97 \\
+Inclined slide & friction $\mu$ & 0.1, 0.2, 0.3, 0.4 & 0.01, 1.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{Figure_3.pdf}
+\caption{The three systems as the simulator renders them (scene seed 0): for each, three parameter values in
+the structured style used in all main runs and the middle value in the shaded style of the ablation. Each
+column shows five of the clip's 24 frames, at equal times from 0 to 0.96\,s, top to bottom. The bouncing ball
+drops only 15\,px, so its frames are cropped near the floor and enlarged 4$\times$.}
+\label{fig:scenes}
+\end{figure}
+
+\subsection{Two conditioning channels}
+\label{sec:channels}
+Generators accept different inputs, so the channel through which $\theta$ is given is a controlled factor.
+
+\emph{Text channel.} The generator receives the first rendered frame and a prompt that states the value and
+a qualitative description, for example ``a dark ball falling on a plain background with acceleration 1.6
+meters per second squared, extremely weak gravity, like the Moon, very gentle slow-motion drifting fall,
+simple physics simulation''. All nine generators run in this channel.
+
+\emph{Frame channel.} The prompt is neutral (``a dark ball moving under gravity on a plain background, simple
+physics simulation'') and $\theta$ is implied only by frames. Interpolation-capable models receive a pair of
+key frames: the first frame and the middle frame (projectile, which has passed its apex) or the last frame
+(slide). Continuation models receive a prefix of the rendered motion at their own frame rate: nine frames
+for LTX-2 and five for Cosmos-Predict2-2B. Given frames are excluded from the fit. The bouncing ball is not
+run in pair mode, because its first and last frames carry almost no information about $e$: they are
+pixel-identical for $e$ from 0.2 to 0.6.
+
+\subsection{Crossed design}
+\label{sec:design}
+Each requested value is crossed with four scene seeds and four noise seeds. The scene seed sets the initial
+state (for the projectile, the horizontal start and speed; for the ball, the horizontal position; for the
+slide, the start along the slope), and the noise seed sets the generator's sampling noise. With seven
+projectile values and six for each other system, a model receives 304 clips. A seed-free tier mimics
+commercial use, where the seed cannot be set: every clip receives a fresh, never reused noise seed (two clips
+per value and scene seed, 152 per model).
+
+\subsection{Recovering $\thetah$}
+\label{sec:recovery}
+Generated frames are center-cropped and resized to the 256\,px analysis frame of the renderer, so tracks and
+fits use the renderer's coordinates. The tracker takes the centroid of pixels within 30 gray levels of the
+ball above the floor line. Each clip is fitted in its model's declared frame rate, since frame rates range
+from 8 to 24 frames per second across generators (\ref{app:settings}). For the projectile and the
+slide the fit uses only frames before the ball reaches the floor, because a generated landing and rest would
+bend the fit. A fit with $R^2<0.8$ yields no measurement. \ref{app:recovery} gives the estimators,
+the contact rule and the time base of each conditioning mode.
+
+\subsection{Validity layer}
+\label{sec:validity}
+A good fit does not show that the fitted centroid belongs to one intact object: the tracker averages every
+dark pixel, so fragments, a second object or a growing object can all produce a smooth path. Each clip
+therefore receives one label, checked in this order:
+\begin{itemize}
+\item \emph{invalid\_fit}: no fit, a fit with $R^2<0.8$, or the object lost in some frame;
+\item \emph{invalid\_camera}: the floor line moves by more than 3\,px from its first-frame position;
+\item \emph{invalid\_shape}: fewer than 90\% of frames contain exactly one object, or fewer than 90\% keep its
+area within 0.5 to 2 times its first-frame area;
+\item \emph{invalid\_static}: the object moves less than one radius on the bouncing ball, whose parameter is
+defined only by motion (a still projectile or slide is a valid measurement of no acceleration);
+\item \emph{valid} otherwise.
+\end{itemize}
+CoTracker3 \citep{karaev2024cotracker3} tracks every valid clip a second time; a clip is \emph{confirmed} if
+both estimates pass the fit gate and agree within a tolerance per system. The thresholds were fixed in code
+before the first re-analysis. Three rules were added after inspecting data and are reported as such: the
+static rule, the camera rule and searching for the object only above the floor line (one generator draws a
+contact shadow under the ball). In the photo style the object is found by its color instead (hue 190 to
+265\textdegree, saturation at least 0.40, value at least 0.12), a rule fixed before any photo clip was
+generated; all other rules are unchanged.
+
+%% ============================================================================================================
+\section{Validating the measurement}
+\label{sec:validation}
+
+\paragraph{Positive control}
+Simulator video replaces the generator and passes through the identical pipeline: 215 clips per style over
+the full suite. In the structured style, 190 clips pass the fit gate and all 190 are valid; the remaining
+clips are known physical limits of the suite (heavily damped pendulums, balls with too few bounces). Across
+the three styles the validity checks reject none of the 570 correct clips that pass the fit gate. The
+pooled in-range slope is 1.0002 (95\% CI 1.0001 to 1.0003) with a parameter recovery error of 0.0035. The
+bouncing ball's slope, 1.076 (1.003 to 1.181), shows the precision floor of reading restitution from a few
+bounces in one second. The photo style was checked the same way before its run: 144 simulator clips, passed
+through each photo-run generator's input size and the video encoding, are all valid, with an in-range slope of
+0.9969 (0.9964 to 0.9975) and a recovery error of 0.0016, and injected duplicates, camera drift and fading
+are rejected as in the other styles.
+
+\paragraph{Artifact injection}
+To test whether the validity layer catches what the fit gate misses, we inject artifacts into simulator
+clips of the three systems (five seeds over the in-range grid; Table~\ref{tab:injection}). Dripping
+fragments, a second object and a growing object pass the fit gate in most clips, with median errors from
+50 to 538 percent, and the validity layer rejects every one of them. A moving camera is rejected as well. A
+drop shadow and an object held still are accepted, as intended.
+
+\begin{table}[!htbp]
+\centering
+\caption{Artifact injection on simulator clips (65 per artifact). ``Median error'' is the median relative
+error of $\thetah$ among clips that pass the fit gate.}
+\label{tab:injection}
+\small
+% generated by code/experiments/v2_paper_tables.py; do not edit by hand
+\begin{tabular}{@{}l c c c@{}}
+\toprule
+Injected artifact & passes fit gate & median error (proj. / slide) & valid \\
+\midrule
+none (clean) & 65/65 & -- & 65/65 \\
+drop shadow under the ball & 65/65 & -- & 65/65 \\
+object held still & 45/65 & -- & 45/65 \\
+fragments dripping off & 45/65 & 72\% / 372\% & 0/65 \\
+second object & 63/65 & 50\% / 312\% & 0/65 \\
+object grows & 45/65 & 91\% / 538\% & 0/65 \\
+camera moves & 60/65 & -- & 0/65 \\
+\bottomrule
+\end{tabular} {}
+\end{table}
+
+\paragraph{Two trackers}
+CoTracker3 confirms 973 of the 1,007 valid clips of the main text-channel sweep and disagrees on five;
+\ref{app:recovery} shows the five and why the trackers differ on them.
+
+\paragraph{Sensitivity to the rules}
+Two choices in the rules could bias the results, and we checked both after the main runs. The lost-frame rule
+rejects a track lost in any frame, including after the ball lands, outside the fitted frames. Restricting it
+to the fitted frames adds four valid clips to the 1,007 of the main sweep and removes none; 212 clips change
+only from invalid\_fit to invalid\_shape. The fit window covers the whole generated clip up to floor
+contact, while the rendered scene lasts one second. Re-scoring every clip over its first second only, with the
+same rules, leaves every text-channel slope interval containing zero. Both checks were defined after seeing
+the data and are reported as exploratory.
+
+%% ============================================================================================================
+\section{Experimental setup}
+\label{sec:setup}
+
+\paragraph{Generators}
+We evaluate nine open image-to-video generators (Table~\ref{tab:models}): LTX-Video
+\citep{hacohen2024ltxvideo}, CogVideoX-5B and CogVideoX1.5-5B \citep{yang2024cogvideox},
+DynamiCrafter \citep{xing2024dynamicrafter}, Wan2.2-TI2V-5B and Wan2.2-I2V-A14B \citep{wan2025},
+HunyuanVideo-1.5 \citep{wu2025hunyuanvideo15}, LTX-2 \citep{hacohen2026ltx2} and Cosmos-Predict2-2B
+\citep{agarwal2025cosmos}. Each runs with the sampling settings of its model card, at a pinned repository
+revision. Four accept conditioning frames and run in the frame channel.
+
+\begin{table}[!htbp]
+\centering
+\caption{Generators and settings. Frames and fps are the generated clip's length and declared frame rate.}
+\label{tab:models}
+\resizebox{\textwidth}{!}{% generated by code/experiments/v2_paper_tables.py; do not edit by hand
+\begin{tabular}{@{}l l c r r r l l@{}}
+\toprule
+Generator & repository & resolution & frames & fps & steps & frame channel & revision \\
+\midrule
+LTX-Video & \texttt{Lightricks/LTX-Video} & 768$\times$512 & 25 & 24 & 30 & -- & \texttt{8984fa25} \\
+CogVideoX-5B & \texttt{zai-org/CogVideoX-5b-I2V} & 720$\times$480 & 49 & 8 & 30 & -- & \texttt{a6f0f485} \\
+DynamiCrafter & \texttt{Doubiiu/DynamiCrafter\_512} & 512$\times$320 & 16 & 24 & 50 & pair (interp. ckpt.) & \texttt{9eb8744} \\
+CogVideoX1.5-5B & \texttt{zai-org/CogVideoX1.5-5B-I2V} & 1360$\times$768 & 81 & 16 & 50 & -- & \texttt{46c90528} \\
+Wan2.2-TI2V-5B & \texttt{Wan-AI/Wan2.2-TI2V-5B-Diffusers} & 1280$\times$704 & 49 & 24 & 50 & -- & \texttt{b8fff731} \\
+Wan2.2-I2V-A14B & \texttt{Wan-AI/Wan2.2-I2V-A14B-Diffusers} & 832$\times$480 & 49 & 16 & 40 & pair & \texttt{596658fd} \\
+HunyuanVideo-1.5 & \texttt{hunyuanvideo-community/HunyuanVideo-1.5-Diffusers-480p\_i2v} & 848$\times$480 & 33 & 24 & 50 & -- & \texttt{5a700ee8} \\
+LTX-2 & \texttt{Lightricks/LTX-2} & 768$\times$512 & 49 & 24 & 40 & prefix, 9 frames & \texttt{dfcc2108} \\
+Cosmos-Predict2-2B & \texttt{nvidia/Cosmos-Predict2-2B-Video2World} & 1280$\times$704 & 93 & 16 & 35 & prefix, 5 frames & \texttt{f50c09f5} \\
+\bottomrule
+\end{tabular} {}}
+\end{table}
+
+\paragraph{Runs}
+The main text-channel sweep gives 2,736 clips (nine generators, 304 each). The seed-free tier adds 1,064
+clips on seven generators, the shaded-style ablation 608 clips on four, the frame-channel run 1,024 clips
+on four, and the photo-scene check 560 clips on four, for 5,992 clips in total. Generation took about 275
+GPU-hours on NVIDIA A100 and H200 GPUs (165.3 for the main sweep, 27.3, 24.2, 40.2 and 18.6 for the other
+four runs; a discarded photo pilot took 5.6 more).
+
+\paragraph{Plausibility raters}
+Two VLMs rate every clip of the main sweep on a 1 to 5 plausibility scale with the same prompt: Qwen2.5-VL-7B
+\citep{qwen25vl} and the larger Qwen3-VL-30B-A3B \citep{bai2025qwen3vl}. We use the expected score under the
+rater's probabilities for the five answers.
+
+%% ============================================================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Most generated clips are not measurements}
+Of the 2,736 clips of the main sweep, 1,007 (37\%) are valid. Of the rest, 1,432 fail the fit, 256 the shape
+checks, 25 the static rule and 16 the camera check. Figure~\ref{fig:failures} shows one example of each
+failure. Validity varies widely by generator and system, from 0 of 96 bouncing-ball clips for DynamiCrafter
+to all 96 slide clips for HunyuanVideo-1.5 and LTX-2 (Table~\ref{tab:text}). The bouncing ball is the hardest
+system; its estimator needs at least two clean bounces.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{Figure_4.pdf}
+\caption{One example per validity failure: extra objects (DynamiCrafter, up to six
+in a frame), the ball growing (DynamiCrafter, area up to 78.9 times its first-frame area), a moving floor line
+(CogVideoX-5B, 8\,px), no motion (DynamiCrafter, at most 0.1\,px), and a clean single ball whose motion does
+not fit the system (Cosmos-Predict2-2B, $R^2=-1.46$). Left: the failure, request, generator, system and clip
+length $T$. Middle: the simulator for the same request and scene seed (reference; for the projectile, the first
+frame's ball dropped from rest) and the generated clip, at six equal times over $T$; red boxes mark each object
+the shape check counts, dashed red lines a moved floor line. Right: the quantity the check measures in the
+reference and in the generated clip, its pass rule, and the label. The dotted box groups the two shape failures.
+No HunyuanVideo-1.5 or LTX-2 clip is shown (Section~\ref{sec:discussion}).}
+\label{fig:failures}
+\end{figure}
+
+\subsection{Text-specified parameters are not realized}
+Table~\ref{tab:text} gives the in-range slope for every pair. For all 24 pairs with enough valid clips the
+95\% interval contains zero, and for 19 of them it also excludes one; the other five, four of them on the
+bouncing ball, are too wide to exclude either value. The projectile, the system with the strongest signal,
+makes the pattern plain (Fig.~\ref{fig:teaser}): for eight of the nine generators the
+median recovered gravity stays between $-1.1$ and $0.9$\,m\,s$^{-2}$ for every request from 1.6 to
+25\,m\,s$^{-2}$. The ball falls, or drifts, at a rate unrelated to the request.
+
+HunyuanVideo-1.5 is the one partial exception. Its median $\hat g$ is 1.1 for the Moon request, between 5.7
+and 7.5 for requests from 5 to 9.8, and 9.4 to 9.5 for 12 and 15, but 3.65 for 25; Spearman's $\rho$ is 0.47,
+while its in-range slope, 0.08 (95\% CI $-0.30$ to 0.37), is not distinguishable from zero.
+
+The flat slopes do not come from which clips pass the validity checks (a check defined after the main
+analysis). In every pair with both valid and invalid clips (24 of 27), a permutation test of the valid
+fraction across requested values gives no $p$ below 0.01, the threshold used for the variance shares; the
+smallest, 0.04, is HunyuanVideo-1.5 on the projectile. The same pipeline also recovers fast falls when a
+generator produces them: medians of 14.78 and 20.29\,m\,s$^{-2}$ from LTX-2's frame-channel clips at
+$g=15$ and 25 (Section~\ref{sec:frame}).
+
+
+\begin{table}[!htbp]
+\centering
+\caption{Text channel: valid clips and in-range faithfulness slope $\beta$ with 95\% bootstrap interval, per
+generator and system. ``--'': too few valid clips for a slope.}
+\label{tab:text}
+\resizebox{\textwidth}{!}{% generated by code/experiments/v2_paper_tables.py; do not edit by hand
+\begin{tabular}{@{}l rl rl rl@{}}
+\toprule
+ & \multicolumn{2}{c}{projectile ($g$)} & \multicolumn{2}{c}{bouncing ball ($e$)} & \multicolumn{2}{c}{inclined slide ($\mu$)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Generator & valid & $\beta$ [95\% CI] & valid & $\beta$ [95\% CI] & valid & $\beta$ [95\% CI] \\
+\midrule
+LTX-Video & 18/112 & $-$0.01 [$-$0.16, 0.13] & 5/96 & 3.35 [$-$0.07, 4.72] & 63/96 & $-$0.28 [$-$1.03, 0.43] \\
+CogVideoX-5B & 57/112 & $-$0.05 [$-$0.15, 0.05] & 1/96 & -- & 11/96 & $-$0.04 [$-$0.24, 0.08] \\
+DynamiCrafter & 67/112 & 0.01 [$-$0.02, 0.03] & 0/96 & -- & 36/96 & $-$0.16 [$-$2.19, 1.78] \\
+CogVideoX1.5-5B & 14/112 & $-$0.01 [$-$0.02, 0.06] & 1/96 & -- & 38/96 & 0.04 [$-$0.13, 0.21] \\
+Wan2.2-TI2V-5B & 38/112 & $-$0.00 [$-$0.01, 0.00] & 17/96 & 0.71 [$-$0.21, 2.38] & 64/96 & $-$0.07 [$-$0.50, 0.37] \\
+Wan2.2-I2V-A14B & 85/112 & 0.05 [$-$0.10, 0.23] & 47/96 & 0.08 [$-$0.13, 0.32] & 38/96 & $-$0.05 [$-$1.05, 0.96] \\
+HunyuanVideo-1.5 & 57/112 & 0.08 [$-$0.30, 0.37] & 8/96 & $-$5.43 [$-$27.50, 4.34] & 96/96 & 0.02 [$-$0.28, 0.32] \\
+LTX-2 & 72/112 & $-$0.05 [$-$0.26, 0.15] & 11/96 & $-$0.18 [$-$1.80, 1.15] & 96/96 & $-$0.03 [$-$0.78, 0.77] \\
+Cosmos-Predict2-2B & 18/112 & $-$0.00 [$-$0.02, 0.02] & 5/96 & $-$0.00 [$-$0.48, 0.48] & 44/96 & $-$0.01 [$-$0.07, 0.06] \\
+\bottomrule
+\end{tabular} {}}
+\end{table}
+
+\subsection{The recovered value follows the sampling noise more often than the request}
+Table~\ref{tab:shares} decomposes the variance of $\thetah$ (Section~\ref{sec:decomp}). The noise share is
+significant at $p<0.01$ in 14 of the 22 pairs that can be decomposed, the scene share in 6, and the request
+share in 4. For most generators the same scene and the same request give systematically different results
+under different noise seeds: the generator realizes a value set by its sampling noise rather than by the
+request. The scene matters mainly for the three oldest models (LTX-Video, CogVideoX-5B, DynamiCrafter). The
+four significant request shares come from HunyuanVideo-1.5 on the projectile and the slide, CogVideoX1.5-5B on
+the projectile, and Wan2.2-I2V-A14B on the bouncing ball. None amounts to a faithful response: the in-range
+slope intervals of all four contain zero (Table~\ref{tab:text}).
+
+\begin{table}[!htbp]
+\centering
+\caption{Chance-corrected variance shares of $\thetah$ (request, scene seed, noise seed), text channel, valid
+clips. Bold: $p<0.01$ (label permutation). ``--'': too few valid clips.}
+\label{tab:shares}
+\resizebox{\textwidth}{!}{% generated by code/experiments/v2_paper_tables.py; do not edit by hand
+\begin{tabular}{@{}l ccc ccc ccc@{}}
+\toprule
+ & \multicolumn{3}{c}{projectile} & \multicolumn{3}{c}{bouncing ball} & \multicolumn{3}{c}{inclined slide} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(l){8-10}
+Generator & req. & scene & noise & req. & scene & noise & req. & scene & noise \\
+\midrule
+LTX-Video & 0.27 & \textbf{0.42} & 0.23 & -- & -- & -- & 0.00 & \textbf{0.11} & \textbf{0.48} \\
+CogVideoX-5B & 0.07 & 0.00 & \textbf{0.25} & -- & -- & -- & 0.28 & \textbf{0.50} & 0.22 \\
+DynamiCrafter & 0.00 & \textbf{0.25} & 0.07 & -- & -- & -- & 0.02 & \textbf{0.22} & \textbf{0.75} \\
+CogVideoX1.5-5B & \textbf{0.63} & 0.04 & \textbf{0.28} & -- & -- & -- & 0.01 & 0.06 & \textbf{0.85} \\
+Wan2.2-TI2V-5B & 0.06 & 0.11 & \textbf{0.64} & 0.05 & 0.29 & \textbf{0.63} & 0.00 & 0.00 & \textbf{0.49} \\
+Wan2.2-I2V-A14B & 0.00 & \textbf{0.12} & \textbf{0.15} & \textbf{0.20} & 0.01 & 0.04 & 0.17 & 0.04 & \textbf{0.20} \\
+HunyuanVideo-1.5 & \textbf{0.30} & 0.01 & 0.02 & 0.36 & 0.28 & 0.36 & \textbf{0.22} & 0.01 & \textbf{0.48} \\
+LTX-2 & 0.02 & 0.00 & \textbf{0.71} & 0.00 & 0.00 & 0.00 & 0.00 & 0.01 & \textbf{0.79} \\
+Cosmos-Predict2-2B & 0.00 & 0.27 & 0.00 & -- & -- & -- & 0.00 & 0.00 & \textbf{0.68} \\
+\bottomrule
+\end{tabular} {}}
+\end{table}
+
+\subsection{The text-channel result without seed control and in other scenes}
+\label{sec:robust}
+The following checks ask whether the text-channel result depends on seed control or on the drawn scenes.
+
+\paragraph{Without seed control}
+In the seed-free tier every clip draws a fresh noise seed, as with a commercial service. The slope intervals
+of the seeded and seed-free runs overlap in all 16 pairs where both exist, so the conclusion does not depend
+on seed control. One seed-free interval excludes zero, HunyuanVideo-1.5 on the slide (0.27, 95\% CI 0.06 to
+0.50), a small effect that its seeded run does not show.
+
+\paragraph{Scene style}
+Synthetic scenes are far from the training distribution of every model. Rendering the same scenes in the
+shaded style (four generators, 608 clips paired with their structured twins) does not change the result: the
+slope interval contains zero for every model and system in both styles. Shading lowers validity in 4 of 12
+cells at $p<0.05$ (exact McNemar test on paired clips), most for DynamiCrafter (slide 25 to 7 valid clips of
+48, $p<0.001$). On pairs valid in both styles,
+the recovered gravity stays linked across styles ($\rho=0.83$, 0.71 and 0.58 for LTX-2, DynamiCrafter and
+Wan2.2-I2V-A14B), so the result is tied to the scene seed and noise, not to the drawing style.
+
+\paragraph{Photographed rooms}
+\label{sec:photo}
+The shaded scenes are still drawings. We therefore rebuilt the projectile scene in four rooms made from
+photographed walls and floors (Fig.~\ref{fig:photo}a) and reran the four generators of the shaded ablation in
+the text channel and LTX-2 in the frame channel, 112 clips each, paired with their structured twins. The
+color rule, the analysis and the reading rules were written down before the first photo clip was generated,
+among them that a slope is not interpreted when fewer than 25\% of the clips are valid. The prompt changes
+only the scene words (``a blue ball falling in a room with acceleration \ldots, realistic video''); its
+wording was corrected after a discarded pilot (\ref{app:settings}).
+
+Table~\ref{tab:photo} gives the results. In the text channel the conclusion does not change: for
+DynamiCrafter, Wan2.2-I2V-A14B and LTX-2 every slope interval contains zero and excludes one, over clips and
+over sweeps (Fig.~\ref{fig:photo}b,c). Cosmos-Predict2-2B is valid on 23 of 112 clips, too few to read its
+slope. The rooms lower validity for DynamiCrafter (67 to 38 valid clips), which adds balls or lets the ball
+grow, and for LTX-2 (72 to 34), which freezes or loses the ball (both $p<0.001$). In the frame channel LTX-2
+still follows the shown motion ($\beta=1.75$; 0.59 to 2.79 over clips, 0.03 to 3.09 over sweeps), but its
+estimates scatter widely, only 6 of its 48 clips at $g\ge12$ are valid, and validity falls from 56 to 38
+clips ($p=0.008$). The rooms therefore confirm the direction of the frame-channel effect, not its size.
+Checking object shape only on the fitted frames, a sensitivity analysis fixed before the main photo run,
+changes none of these readings.
+
+\begin{table}[!htbp]
+\centering
+\caption{Photographed rooms against the structured twins: projectile, 112 pairs per row with the same request,
+scene seed and noise seed. McNemar: exact two-sided test on pairs valid in only one style. ``s'': sweep-level
+interval. \dag: fewer than 25\% of clips valid, the floor set before the run; the slope is not interpreted.}
+\label{tab:photo}
+\resizebox{\textwidth}{!}{% generated by code/experiments/v2_paper_tables.py; do not edit by hand
+\begin{tabular}{@{}ll rrr ll@{}}
+\toprule
+ & & \multicolumn{2}{c}{valid} & & \multicolumn{2}{c}{$\beta$ [clip CI]\textsuperscript{s}[sweep CI]} \\
+\cmidrule(lr){3-4}\cmidrule(l){6-7}
+Generator & channel & struct. & photo & McNemar $p$ & structured & photo \\
+\midrule
+DynamiCrafter & text & 67/112 & 38/112 & $<$0.001 & 0.01 [$-$0.02, 0.03]\textsuperscript{s}[$-$0.00, 0.02] & 0.27 [$-$0.34, 0.88]\textsuperscript{s}[$-$0.36, 0.86] \\
+Wan2.2-I2V-A14B & text & 85/112 & 79/112 & 0.441 & 0.05 [$-$0.10, 0.23]\textsuperscript{s}[$-$0.05, 0.18] & 0.06 [$-$0.08, 0.21]\textsuperscript{s}[$-$0.04, 0.17] \\
+LTX-2 & text & 72/112 & 34/112 & $<$0.001 & $-$0.05 [$-$0.26, 0.15]\textsuperscript{s}[$-$0.16, 0.05] & $-$0.07 [$-$0.58, 0.39]\textsuperscript{s}[$-$0.39, 0.21] \\
+Cosmos-Predict2-2B & text & 18/112 & 23/112 & 0.533 & $-$0.00 [$-$0.02, 0.02]\textsuperscript{s}[$-$0.01, 0.03] & (0.06 [$-$0.03, 0.12]\textsuperscript{s}[$-$0.00, 0.09])\textsuperscript{\dag} \\
+LTX-2 & frame & 56/112 & 38/112 & 0.008 & 0.92 [0.29, 1.46]\textsuperscript{s}[0.23, 1.60] & 1.75 [0.59, 2.79]\textsuperscript{s}[0.03, 3.09] \\
+\bottomrule
+\end{tabular} {}}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{Figure_5.pdf}
+\caption{Photographed rooms. (a) The first frame of each of the four rooms as the analysis sees it, with the
+names of its wall and floor textures. (b)
+Wan2.2-I2V-A14B, text channel, room 0, noise seed 1000, requested $g$ = 1.6, 9.8 and 25: eight frames of the
+fitted window in one image, the first and last positions solid and those between faint, and the recovered
+$\hat g$. (c) Median recovered $\hat g$ against requested $g$ on valid clips, where at least two are valid; text
+channel unless marked; dashed: $\hat g = g$. *Fewer than 25\% of clips valid.}
+\label{fig:photo}
+\end{figure}
+
+\subsection{Frame-implied parameters}
+\label{sec:frame}
+In the frame channel the four frame-capable generators reproduce the frames they are given (median
+key-frame error 0.12 to 0.26\,px). Table~\ref{tab:frame} compares the two channels and
+Figure~\ref{fig:frame} shows the clips.
+
+\begin{table}[!htbp]
+\centering
+\caption{Frame channel against text channel, same generator and system. Key-frame error: median distance
+between the ball in the output and in the frames it was given. Intervals: bootstrap over clips and over whole
+(scene seed, noise seed) sweeps; ``--'': too few valid clips or sweeps.}
+\label{tab:frame}
+\small
+% generated by code/experiments/v2_paper_tables.py; do not edit by hand
+\begin{tabular}{@{}l r r l l@{}}
+\toprule
+& & & \multicolumn{2}{c}{$\beta$, 95\% CI} \\
+\cmidrule(l){4-5}
+Channel & valid & $\beta$ & over clips & over sweeps \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{LTX-2, projectile} (prefix mode, key-frame error 0.14\,px)} \\
+\quad frame & 56/112 & 0.92 & [0.29, 1.46] & [0.23, 1.60] \\
+\quad text & 72/112 & $-$0.05 & [$-$0.26, 0.15] & [$-$0.16, 0.05] \\
+\addlinespace
+\multicolumn{5}{@{}l}{\emph{LTX-2, inclined slide} (prefix mode, key-frame error 0.14\,px)} \\
+\quad frame & 96/96 & $-$0.07 & [$-$0.82, 0.65] & [$-$0.46, 0.27] \\
+\quad text & 96/96 & $-$0.03 & [$-$0.78, 0.77] & [$-$0.08, 0.00] \\
+\addlinespace
+\multicolumn{5}{@{}l}{\emph{LTX-2, bouncing ball} (prefix mode, key-frame error 0.12\,px)} \\
+\quad frame & 39/96 & 0.28 & [0.02, 0.54] & [$-$0.02, 0.63] \\
+\quad text & 11/96 & $-$0.18 & [$-$1.80, 1.15] & -- \\
+\addlinespace
+\multicolumn{5}{@{}l}{\emph{Cosmos-Predict2-2B, projectile} (prefix mode, key-frame error 0.23\,px)} \\
+\quad frame & 0/112 & -- & -- & -- \\
+\quad text & 18/112 & $-$0.00 & [$-$0.02, 0.02] & [$-$0.01, 0.03] \\
+\addlinespace
+\multicolumn{5}{@{}l}{\emph{Cosmos-Predict2-2B, inclined slide} (prefix mode, key-frame error 0.21\,px)} \\
+\quad frame & 10/96 & 0.03 & [$-$0.07, 0.17] & [$-$0.05, 0.22] \\
+\quad text & 44/96 & $-$0.01 & [$-$0.07, 0.06] & [$-$0.03, 0.01] \\
+\addlinespace
+\multicolumn{5}{@{}l}{\emph{Cosmos-Predict2-2B, bouncing ball} (prefix mode, key-frame error 0.26\,px)} \\
+\quad frame & 0/96 & -- & -- & -- \\
+\quad text & 5/96 & $-$0.00 & [$-$0.48, 0.48] & -- \\
+\addlinespace
+\multicolumn{5}{@{}l}{\emph{DynamiCrafter, projectile} (pair mode, key-frame error 0.17\,px)} \\
+\quad frame & 102/112 & $-$0.11 & [$-$0.47, 0.29] & [$-$0.52, 0.31] \\
+\quad text & 67/112 & 0.01 & [$-$0.02, 0.03] & [$-$0.00, 0.02] \\
+\addlinespace
+\multicolumn{5}{@{}l}{\emph{DynamiCrafter, inclined slide} (pair mode, key-frame error 0.26\,px)} \\
+\quad frame & 85/96 & $-$0.53 & [$-$1.58, 0.42] & [$-$1.76, 0.48] \\
+\quad text & 36/96 & $-$0.16 & [$-$2.19, 1.78] & [$-$0.70, 0.06] \\
+\addlinespace
+\multicolumn{5}{@{}l}{\emph{Wan2.2-I2V-A14B, projectile} (pair mode, key-frame error 0.18\,px)} \\
+\quad frame & 97/112 & $-$3.05 & [$-$14.43, 10.90] & [$-$16.41, 13.37] \\
+\quad text & 85/112 & 0.05 & [$-$0.10, 0.23] & [$-$0.05, 0.18] \\
+\addlinespace
+\multicolumn{5}{@{}l}{\emph{Wan2.2-I2V-A14B, inclined slide} (pair mode, key-frame error 0.25\,px)} \\
+\quad frame & 92/96 & 0.27 & [0.10, 0.46] & [0.10, 0.44] \\
+\quad text & 38/96 & $-$0.05 & [$-$1.05, 0.96] & [$-$0.51, 0.37] \\
+\bottomrule
+\end{tabular} {}
+\end{table}
+
+\paragraph{Continuation of a prefix}
+LTX-2 continues a nine-frame projectile prefix with the acceleration it was shown: $\beta=0.92$, with
+intervals 0.29 to 1.46 over clips and 0.23 to 1.60 over sweeps, against $-0.05$ for the same model in the
+text channel. Its median $\hat g$ is 1.50, 3.84, 5.00, 7.07, 9.71, 14.78 and 20.29 for requests from 1.6 to
+25, and the request share of its variance is 0.19 ($p=0.004$). No other generator and system has a slope
+interval that excludes zero and contains one. LTX-2's valid rate falls with gravity (16 of 16 clips at 1.6, 3 to 6
+of 16 at 9.8 and above) because in 48 of 112 clips the ball rebounds a few pixels above the drawn floor
+without touching it (median 5.7\,px), and the fit window, which ends at floor contact, runs into the rebound.
+One other frame-channel slope excludes zero over both clips and sweeps, and it is small: Wan2.2-I2V-A14B on the
+slide in pair mode (0.27; 0.10 to 0.46 over clips, 0.10 to 0.44 over sweeps). LTX-2 on the bouncing ball excludes
+zero over clips but not over sweeps (Table~\ref{tab:frame}).
+Cosmos-Predict2-2B produces no valid projectile clip: its 93-frame, 5.8\,s clips lose the ball as it shrinks
+and fades. Over the scene's first second alone (exploratory; Fig.~\ref{fig:frame}e), 93 of its 112 clips are
+valid and it too follows the prefix ($\beta=0.71$, 0.54 to 0.89). Neither prefix model follows the slide,
+where a five- to nine-frame prefix carries little
+information (the prefix displacement varies by at most 2.5\,px across the in-range grid).
+
+\paragraph{Interpolation between two frames}
+With fixed first and second key frames, $\thetah$ reflects how the model times the motion between them.
+Linear interpolation corresponds to zero acceleration ($g=0$; $\mu=\tan 60^\circ\approx1.73$). The tracked
+paths of DynamiCrafter and Wan2.2-I2V-A14B are closer to this constant-speed motion than to the true motion in
+most clips (projectile: 36 of 102 and 30 of 97 closer to the true motion; slide: 5 of 85 and 0 of 92).
+Wan2.2-I2V-A14B's slide estimates sit just below the constant-speed value (median $\hat\mu$ from 1.59 to
+1.71 across the grid), which is where its small positive slope comes from. It also meets the apex key frame by
+inserting a bounce in 33 of 112 projectile clips.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{Figure_6.pdf}
+\caption{Frame channel. (a) LTX-2 clips with nine given frames, at $g$ = 1.6, 9.8 and 25: the simulator's own
+1\,s clip for the same request (top) and the generated clip (bottom), at five equal times from 0 to 0.96\,s;
+the bottom row is redrawn by our renderer at the ball positions tracked in the clip (Section~\ref{sec:discussion});
+shaded: given frames. Recovered $\hat g$ = 1.47, 9.58 and 23.77. (b) Median
+recovered $\hat g$ against requested $g$, valid clips, frame channel (solid, filled markers) and the same
+generator in the text channel (dotted, open markers); dashed: $\hat g = g$. (c, d) Pair mode, $g=15$: tracked
+height of each clip against the true motion (dashed) and constant-speed motion (gray) between the two given
+key frames (white circles). (e) The frame-channel medians over the scene's first second only, same rules
+(exploratory). Shaded in (b) and (e): in-range grid; the call-out in (b) gives LTX-2's in-range slope, 0.92.}
+\label{fig:frame}
+\end{figure}
+
+\subsection{Plausibility raters}
+\label{sec:raters}
+If plausibility tracked faithfulness, the raters could replace the measurement. They do not
+(Table~\ref{tab:raters}). For Qwen3-VL-30B-A3B the correlation between the plausibility score and the
+relative parameter error on valid clips has an interval containing zero for all nine generators; for
+Qwen2.5-VL-7B for seven of nine, with two weak negative correlations ($\rho=-0.29$ for CogVideoX-5B and
+$-0.25$ for LTX-2). Plausibility does not separate valid from invalid clips consistently either: the area
+under the ROC curve (AUROC) ranges from 0.31 to 0.70 for the larger rater and from 0.42 to 0.83 for the
+smaller, and for three generators the larger rater gives valid clips lower scores than invalid ones. The two
+raters agree poorly (quadratic-weighted $\kappa$ from $-0.13$ to 0.43).
+
+\begin{table}[!htbp]
+\centering
+\caption{Plausibility raters on the main sweep. AUROC of the plausibility score for valid against invalid
+clips, and Spearman $\rho$ between score and relative parameter error on valid clips (ranked within system
+and pooled), with 95\% bootstrap intervals.}
+\label{tab:raters}
+\resizebox{\textwidth}{!}{% generated by code/experiments/v2_paper_tables.py; do not edit by hand
+\begin{tabular}{@{}l ll ll@{}}
+\toprule
+ & \multicolumn{2}{c}{Qwen2.5-VL-7B} & \multicolumn{2}{c}{Qwen3-VL-30B-A3B} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Generator & AUROC valid & $\rho$ with error & AUROC valid & $\rho$ with error \\
+\midrule
+LTX-Video & 0.77 [0.71, 0.84] & 0.05 [$-$0.18, 0.28] & 0.56 [0.47, 0.63] & 0.15 [$-$0.10, 0.38] \\
+CogVideoX-5B & 0.49 [0.43, 0.55] & $-$0.29 [$-$0.53, $-$0.04] & 0.69 [0.61, 0.77] & $-$0.15 [$-$0.40, 0.13] \\
+DynamiCrafter & 0.42 [0.35, 0.49] & $-$0.05 [$-$0.24, 0.14] & 0.40 [0.33, 0.47] & $-$0.09 [$-$0.29, 0.10] \\
+CogVideoX1.5-5B & 0.74 [0.66, 0.82] & 0.18 [$-$0.12, 0.46] & 0.45 [0.36, 0.55] & $-$0.02 [$-$0.32, 0.28] \\
+Wan2.2-TI2V-5B & 0.61 [0.54, 0.69] & 0.07 [$-$0.10, 0.24] & 0.59 [0.51, 0.66] & $-$0.06 [$-$0.25, 0.12] \\
+Wan2.2-I2V-A14B & 0.44 [0.38, 0.51] & 0.08 [$-$0.06, 0.23] & 0.46 [0.40, 0.53] & $-$0.11 [$-$0.26, 0.04] \\
+HunyuanVideo-1.5 & 0.75 [0.70, 0.80] & 0.04 [$-$0.13, 0.19] & 0.38 [0.32, 0.45] & 0.13 [$-$0.03, 0.27] \\
+LTX-2 & 0.83 [0.79, 0.87] & $-$0.25 [$-$0.38, $-$0.10] & 0.70 [0.65, 0.76] & $-$0.12 [$-$0.26, 0.03] \\
+Cosmos-Predict2-2B & 0.63 [0.55, 0.71] & 0.22 [$-$0.04, 0.45] & 0.31 [0.23, 0.38] & 0.03 [$-$0.21, 0.27] \\
+\bottomrule
+\end{tabular} {}}
+\end{table}
+
+%% ============================================================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{What the generators follow}
+Across nine generators, a value stated in text does not reach the generated motion. A value shown in frames
+does in one case: LTX-2 continues a fall with the acceleration of the frames it was given.
+The same model ignores the value when it is stated in text, so for LTX-2 the failure is not that it cannot
+render falls of different accelerations, but that the stated value does not reach the motion. In the text
+channel, the realized value follows the sampling noise more often than the request. For a user, the practical
+consequence is that a requested physical value cannot be trusted from the prompt, and that two samples of the
+same request can realize different physics. For benchmark design, it means that a plausibility score, which
+looks at a clip without the request, cannot detect the failure, and that a measurement needs explicit
+validity checks before any statistic is computed.
+
+\paragraph{Limitations}
+The scenes are synthetic 2D renderings. The shaded drawings and the photographed rooms change their
+appearance without changing the text-channel result, but even the rooms are composited stills with a rendered
+ball, not natural video, and they cover only the projectile. Concurrent work on rendered household scenes
+reaches the same conclusion for prompted gravity, friction and speed \citep{li2026physresponse}. Three systems and
+one family of prompts are covered, and only open models; commercial models were not tested. The frame
+channel depends on what each model accepts, so its comparison spans four models and two input modes. The
+scene/noise split rests on four levels of each factor, which limits the precision of the shares
+(\ref{app:decomp}). Clip-level bootstrap intervals ignore the clustering of clips by seed, which is
+why the frame-channel claim also uses a sweep-level interval. Three validity rules and two sensitivity
+analyses were defined after inspecting data; they are marked as such, and neither sensitivity analysis
+changes a conclusion. The photo prompt was corrected after a pilot, before the main photo run. HunyuanVideo-1.5's license does not
+cover the European Union, the United Kingdom or South Korea and forbids showing its outputs there, so no
+figure shows its generated frames and its videos are left out of the data release. As a precaution, LTX-2 is
+treated the same way. The numbers of both are reported like those of every other generator.
+
+%% ============================================================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+PhysWeep measures whether a video generator realizes a requested physical parameter, and accepts a
+measurement only when the clip shows one intact object under a fixed camera. Applied to nine open
+image-to-video generators, it finds that values given in text are not realized by any of them, in drawn
+or in photographed scenes, that the
+realized value follows the sampling noise more often than the request, that a value implied by conditioning
+frames is followed by one model, and that plausibility raters do not detect any of this consistently. The
+protocol applies to any generator that accepts an image with a prompt or conditioning frames, including
+those that claim physical control.
+
+%% ============================================================================================================
+\section*{CRediT authorship contribution statement}
+\textbf{Rasul Khanbayov}: Conceptualization, Methodology, Software, Formal analysis, Data curation,
+Visualization, Writing -- original draft. \textbf{Hasan Kurban}: Conceptualization, Supervision, Writing --
+review \& editing.
+
+\section*{Declaration of competing interest}
+The authors declare that they have no known competing financial interests or personal relationships that
+could have appeared to influence the work reported in this paper.
+
+\section*{Data availability}
+The scenes, generated clips, tracks, validity labels, per-clip results and code are openly available on Hugging
+Face at \url{https://huggingface.co/datasets/rasulkhanbayov/physweep} \citep{khanbayov2026physweepdata}.
+Model weights are the public revisions listed in Table~\ref{tab:models}. The
+videos generated by HunyuanVideo-1.5 and LTX-2 are not included (Section~\ref{sec:discussion}); their per-clip
+records are.
+
+\section*{Funding}
+This research did not receive any specific grant from funding agencies in the public, commercial, or
+not-for-profit sectors.
+
+\section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
+During the preparation of this work the authors used Claude (Anthropic) to write and check analysis code, run
+analyses and draft text. After using this tool, the authors reviewed and edited the content as needed and take
+full responsibility for the content of the publication.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{refs}
+
+%% ============================================================================================================
+\appendix
+\counterwithin*{table}{section}   % Elsevier: Table A.1, B.1, ... restart in each appendix
+\counterwithin*{figure}{section}
+
+\section{Recovering $\thetah$}
+\label{app:recovery}
+
+\paragraph{Estimators}
+\emph{Projectile}: the vertical centroid, converted to meters with the renderer's 40\,px per meter, is fitted
+with a quadratic in time; $\hat g$ is twice its curvature, with upward positive height. \emph{Bouncing ball}:
+peak heights $h_k$ above the lowest tracked position give $\hat e$ from the ratios
+$\sqrt{h_{k+1}/h_k}$, which needs at least two peaks. \emph{Inclined slide}: the displacement along the
+60\textdegree{} slope is fitted with a quadratic for the acceleration $a$, and
+$\hat\mu=\tan\alpha-a/(g_r\cos\alpha)$ with the renderer's internal gravity $g_r$.
+
+\paragraph{Floor contact}
+Contact is the first frame in which the ball's lowest pixel is within its radius plus 2\,px of the floor line.
+For the projectile and the slide the fit uses the frames before contact and needs at least six.
+
+\paragraph{Tracker disagreements}
+CoTracker3 and the blob tracker disagree on five valid clips of the main text-channel sweep
+(Fig.~\ref{fig:trackers}). In two of the five the tracks coincide and the trackers only detect floor contact
+in different frames, which ends their fit windows at different points: fitted on the same frames they agree
+(7.87 against 7.68, and 0.84 against 0.84). One gives two estimates near zero. Two are bouncing-ball clips in
+which restitution is read from bounce peaks a few pixels apart.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{Figure_A1.pdf}
+\caption{All five valid clips (of 1,007) on which the blob tracker and CoTracker3 disagree. (a) Both tracks
+over the fitted frames, drawn on the clip's frames overlaid with earlier frames fainter (blob centroid dark
+blue, CoTracker3 gold, a dot at the last tracked position), with the requested value (purple) and the estimate
+of each tracker. For HunyuanVideo-1.5 and LTX-2 the tracks are drawn on the input frame instead, because
+their generated frames are not shown (Section~\ref{sec:discussion}). (b) The fitted coordinate over time; dotted
+lines mark where each tracker detects floor contact.}
+\label{fig:trackers}
+\end{figure}
+
+\paragraph{Time base}
+Text-channel clips are fitted with $\Delta t=1/\text{fps}$ of the generator. In prefix mode the given frames
+are rendered at the generator's frame rate over the scene's one-second duration and excluded from the fit.
+In pair mode the generated clip spans the interval between the two key frames, so
+$\Delta t=(t_2-t_1)/(n-1)$ for $n$ generated frames.
+
+\paragraph{Information in the conditioning frames}
+An ideal observer reading the rendered inputs (means over the four scene seeds) sees strong information
+for the projectile: between the first and middle key frames the ball rises 23\,px at $g=5$ and 69\,px at
+$g=15$. For the slide it is weak: the displacement between first and last frame falls from 112 to 92\,px over
+$\mu=0.1$ to 0.4, and a prefix's displacement varies by 2.5\,px (LTX-2) or 1.4\,px (Cosmos) across the
+in-range grid. For the bouncing ball, the two key frames are pixel-identical for $e=0.2$ to 0.6, and the last
+frame's ball moves by 0.2, 1.1 and 7.3\,px at $e=0.7$, 0.8 and 0.9.
+
+\section{Variance decomposition}
+\label{app:decomp}
+The decomposition is computed for every model and system with at least eight valid clips from at least two
+noise seeds. The three factors are the requested value (categorical, so that a nonlinear response also
+counts), the scene seed and the noise seed. Each is dummy-coded with its first level dropped.
+
+\paragraph{Shares}
+For every subset $S$ of the factor set $F$ we fit $\thetah$ on the dummies of $S$ by least squares and record
+$R^2(S)$, with $R^2(\emptyset)=0$. The Lindeman--Merenda--Gold share of factor $f$ is the $R^2$ it adds when
+it enters, averaged over all orders of entry:
+\begin{equation}
+s_f=\sum_{S\subseteq F\setminus\{f\}}\frac{|S|!\,(|F|-|S|-1)!}{|F|!}\,\bigl[R^2(S\cup\{f\})-R^2(S)\bigr].
+\end{equation}
+The three shares and the residual share $1-R^2(F)$ sum to one; the residual holds interactions and
+unstructured noise. Because invalid clips leave cells of the crossed design empty, the factors are
+correlated, and averaging over orders makes the shares independent of the order in which factors enter.
+
+\paragraph{Chance correction and tests}
+With four levels a factor explains part of the residual variance by chance. A factor with $k_f$ levels
+picks up about $(k_f-1)/(n-q)$ of the unexplained variance, where $n$ is the number of clips and
+$q=1+\sum_f(k_f-1)$ the number of model parameters, so we report $\max\bigl(0,\,s_f-(k_f-1)/(n-q)\,(1-R^2(F))\bigr)$,
+the adjusted-$R^2$ correction applied to each factor. A factor's $p$-value comes from 500 permutations of
+its labels, $p=(1+\#\{s_f^{\text{perm}}\ge s_f\})/501$; intervals for the shares come from 300 bootstrap
+resamples of clips.
+
+\paragraph{Confounding}
+If every scene seed occurs with exactly one noise seed and vice versa, as in a design that uses one seed for
+both, the two factors cannot be separated: the decomposition flags this and only their combined share is
+meaningful. The crossed design used here is never confounded.
+
+\paragraph{Self-test}
+Before any generator was run, the decomposition was tested on synthetic $\thetah$ over the same projectile
+design (seven values, four scene seeds, four noise seeds) with 40\% of clips removed at random, as invalid
+clips would be (Table~\ref{tab:selftest}). Each mechanism adds its own component to a constant: the request
+itself, a random offset per noise seed or per scene seed, both offsets, large unstructured noise, or nothing
+but a global default with small noise. The criterion is that each corrected share lies within 0.10 of the
+share of variance its component actually generates in the kept clips, and that no factor reaches $p<0.01$ in
+the two mechanisms without structure. This criterion and the chance correction were set after a first
+self-test run, which showed that fixed target shares and a correction by the mean permutation share were
+biased; no generator had been run at that point. All six mechanisms pass, and a design with one seed for
+scene and noise is flagged as confounded.
+
+\begin{table}[h]
+\centering
+\caption{Decomposition self-test on synthetic data (200 permutations). True share: variance of the
+mechanism's component over the variance of $\thetah$ in the kept clips; it can exceed one slightly when the
+component and the noise are negatively correlated in the sample.}
+\label{tab:selftest}
+\small
+% generated by code/experiments/v2_paper_tables.py; do not edit by hand
+\begin{tabular}{@{}l lll l@{}}
+\toprule
+Mechanism & corrected share & true share & permutation $p$ & result \\
+ & \multicolumn{3}{c}{request / scene / noise} & \\
+\midrule
+request & 0.99/0.00/0.01 & 1.00/0.00/0.00 & 0.005/0.930/0.756 & pass \\
+noise seed & 0.01/0.01/0.97 & 0.00/0.00/1.03 & 0.970/0.866/0.005 & pass \\
+scene seed & 0.02/0.97/0.00 & 0.00/0.99/0.00 & 0.826/0.005/1.000 & pass \\
+scene + noise & 0.03/0.46/0.51 & 0.00/0.42/0.51 & 0.806/0.005/0.005 & pass \\
+pure noise & 0.00/0.00/0.00 & 0.00/0.00/0.00 & 0.612/0.488/0.398 & pass \\
+global default & 0.07/0.00/0.01 & 0.00/0.00/0.00 & 0.119/0.363/0.328 & pass \\
+\bottomrule
+\end{tabular} {}
+\end{table}
+
+\section{Why a fit on $\theta$ alone is not enough}
+\label{app:prop}
+\paragraph{Model}
+The sweep is crossed: every requested value $\theta_i$ is run with every noise seed $z_j$, so $z$ is
+independent of $\theta$ by construction. A generator with a seed-conditional default returns
+$\thetah=c(z)+\varepsilon$, with $\mathbb{E}[\varepsilon]=0$, $\operatorname{Var}(\varepsilon)=\sigma_\varepsilon^2$,
+$\varepsilon$ independent of $(\theta,z)$, and $\sigma_c^2=\operatorname{Var}_z[c(z)]$. The crossing is
+essential. If each requested value were run with its own seeds, $c$ could vary systematically with $\theta$,
+and a generator whose output is fixed entirely by its seed could return a slope near one, which would read as
+faithfulness.
+
+\begin{proposition}
+\label{prop:misspec}
+Under this model, with a grid of at least two requested values and $\sigma_c^2+\sigma_\varepsilon^2>0$:
+(i) the least-squares fit $\thetah=\alpha\theta+b$ has $\hat\alpha\xrightarrow{p}0$;
+(ii) $\hat b\xrightarrow{p}\mathbb{E}_z[c(z)]$, and so does the implied default $\hat\theta_0=\hat b/(1-\hat\alpha)$
+of the prior-reversion form $\thetah=\alpha\theta+(1-\alpha)\theta_0$;
+(iii) every measurable predictor $h(\theta)$ has population $R^2=0$ for $\thetah$, and the leave-one-value-out
+$R^2$ of a fit on $\theta$ converges in probability to 0;
+(iv) in the population, the noise seed explains the share $\sigma_c^2/(\sigma_c^2+\sigma_\varepsilon^2)$ of the
+variance of $\thetah$ and the request explains none.
+Statements (i) to (iii) do not use $\sigma_c^2>0$ and hold unchanged when $c$ is constant and
+$\sigma_\varepsilon^2$ is large; only (iv) separates the two cases.
+\end{proposition}
+
+\begin{proof}
+(i) $\operatorname{Cov}(\theta,\thetah)=\operatorname{Cov}(\theta,c(z))+\operatorname{Cov}(\theta,\varepsilon)=0$:
+the first term vanishes because the crossed design makes $z$ independent of $\theta$, the second because
+$\varepsilon$ is independent of $\theta$. The least-squares slope is
+$\widehat{\operatorname{Cov}}(\theta,\thetah)/\widehat{\operatorname{Var}}(\theta)$, which converges in
+probability to $0/\operatorname{Var}(\theta)=0$ by the weak law, with $\operatorname{Var}(\theta)>0$ because
+the grid has at least two values.
+
+(ii) $\hat b=\overline{\thetah}-\hat\alpha\bar\theta\xrightarrow{p}\mathbb{E}[\thetah]=\mathbb{E}_z[c(z)]$, and
+dividing by $1-\hat\alpha\to1$ gives the same limit. This limit is a population average: when $c$ takes two
+well-separated values it need not lie near either, so the fitted default describes no individual generation.
+
+(iii) For any measurable $h$,
+$\mathbb{E}[(\thetah-h(\theta))^2]=\operatorname{Var}(\thetah)+\mathbb{E}[(\mathbb{E}[\thetah]-h(\theta))^2]$,
+the cross term vanishing because $\thetah$ is independent of $\theta$. This is minimized at
+$h\equiv\mathbb{E}[\thetah]$ with value $\operatorname{Var}(\thetah)$, so the population $R^2$ is 0. The
+leave-one-value-out residual and total sums, divided by the number of clips, are averages converging in
+probability to $\operatorname{Var}(\thetah)>0$, so their ratio converges to 1 and the leave-one-value-out
+$R^2$ converges to 0 by the continuous mapping theorem.
+
+(iv) Because $c(z)$ and $\varepsilon$ are independent,
+$\operatorname{Var}(\thetah)=\sigma_c^2+\sigma_\varepsilon^2$. The conditional means are
+$\mathbb{E}[\thetah\mid z]=c(z)$, $\mathbb{E}[\thetah\mid\theta]=\mathbb{E}_z[c(z)]$, a constant, and
+$\mathbb{E}[\thetah\mid\theta,z]=c(z)$. The population $R^2$ of a set of categorical factors is the variance
+of the conditional mean given those factors over $\operatorname{Var}(\thetah)$, so $R^2(\emptyset)=0$,
+$R^2(\{\text{request}\})=0$ and $R^2(\{\text{noise}\})=R^2(\{\text{request},\text{noise}\})=\sigma_c^2/(\sigma_c^2+
+\sigma_\varepsilon^2)$. The Lindeman--Merenda--Gold share of \ref{app:decomp} averages the gain in
+$R^2$ over the orders of entry; the request adds 0 in either order and the noise seed adds
+$\sigma_c^2/(\sigma_c^2+\sigma_\varepsilon^2)$ in either order. A scene seed that does not enter $c$ adds 0 in
+every order in the same way.
+\end{proof}
+
+A fit of $\thetah$ on $\theta$ alone therefore cannot tell a generator whose output is fixed by its noise seed
+from one that is merely noisy, while the decomposition of Section~\ref{sec:decomp} can, because it conditions on
+the seed; its finite-sample estimates carry the chance correction of \ref{app:decomp}.
+% Parts (i)-(iii) adapted from the earlier version's appendix (Sec. S3); part (iv) new (2026-12-01). Checked 2026-12-03 at the
+% authors' request: analytic re-derivation of every step and simulation with physweep/decomposition.lmg_shares
+% (experiments/v2_prop_check.py -> results_v2/prop_check.json, all limits reached).
+
+\section{Generator settings}
+\label{app:settings}
+\paragraph{Inputs}
+The renderer draws a 256$\times$256 frame. It is upscaled with nearest-neighbour interpolation to the
+generator's height and padded at the sides with its edge pixels to the generator's width; the photo scenes
+are rendered at 1536$\times$768 and scaled with Lanczos interpolation, then cropped at the sides. For analysis,
+the center square of every generated frame is resized back to 256$\times$256, so the physics square is the
+same in input and output. All diffusers pipelines run in bfloat16 with the weights pinned to the revisions of
+Table~\ref{tab:models} and the noise seed passed as a CUDA generator. DynamiCrafter runs through its own
+inference script at code commit 859021927d8e, with the \texttt{DynamiCrafter\_512} checkpoint at revision
+9eb8744 for the text channel and the interpolation checkpoint at revision 5163d01 for pair mode.
+
+\paragraph{Sampling}
+Table~\ref{tab:settings} lists the remaining settings. Every diffusers generator receives the same negative
+prompt, ``blurry, distorted, artifacts, morphing, multiple objects, text, watermark''. The frame interval used
+in the fit is $1/\text{fps}$ with the frame rate each generator declares (Table~\ref{tab:models}), except in
+pair mode (\ref{app:recovery}).
+
+\begin{table}[h]
+\centering
+\caption{Sampling settings per generator.}
+\label{tab:settings}
+\small
+% generated by code/experiments/v2_paper_tables.py; do not edit by hand
+\begin{tabular}{@{}l r r c >{\raggedright\arraybackslash}p{0.45\textwidth}@{}}
+\toprule
+Generator & guid. & steps & neg. & other settings \\
+\midrule
+LTX-Video & 3 & 30 & yes & frame rate 24 passed to the pipeline \\
+CogVideoX-5B & 6 & 30 & yes & VAE tiling \\
+DynamiCrafter & 7.5 & 50 & no & own inference script; DDIM, $\eta=1$, guidance rescale 0.7, trailing timesteps, frame stride 24 (5 in pair mode) \\
+CogVideoX1.5-5B & 6 & 50 & yes & VAE tiling \\
+Wan2.2-TI2V-5B & 5 & 50 & yes & VAE in float32 \\
+Wan2.2-I2V-A14B & 3.5 & 40 & yes & second-expert guidance 3.5; VAE in float32 \\
+HunyuanVideo-1.5 & 6 & 50 & yes & guidance from the repository's guider config; size taken from the image; VAE tiling \\
+LTX-2 & 4 & 40 & yes & frame rate 24; frame channel: LTX2ConditionPipeline, 9-frame prefix at index 0 \\
+Cosmos-Predict2-2B & 7 & 35 & yes & fps 16 passed to the pipeline; NVIDIA guardrail on; frame channel: 5-frame prefix \\
+\bottomrule
+\end{tabular} {}
+\end{table}
+
+\paragraph{Prompts}
+Table~\ref{tab:prompts} gives the text-channel prompt for every value of the three sweeps. The wording is
+that of the earlier version \citep{khanbayov2026physweeppreprint}
+except for one qualifier: ``violent rapid acceleration'' became ``very rapid
+acceleration'' for all generators, because the Cosmos guardrail blocked ``violent''. The frame channel uses
+one neutral prompt per system that states no value, for example ``a dark ball moving under gravity on a
+plain background, simple physics simulation''. The photo scenes use the projectile prompt with ``a dark ball
+falling on a plain background'' replaced by ``a blue ball falling in a room'' and ``simple physics
+simulation'' by ``realistic video'', and the neutral prompt ``a blue ball moving under gravity in a room,
+realistic video''. A first photo pilot described the ball as ``a large blue rubber ball'', and the generators
+followed the word ``large'': Wan2.2-I2V-A14B dropped a frame-filling ball into 27 of its 28 clips. We
+corrected the wording and discarded that pilot.
+
+\begin{table}[h]
+\centering
+\caption{Text-channel prompts (structured and shaded scenes), verbatim. $\langle\theta\rangle$ is the requested value, written with one decimal for $g$ and two for $e$ and $\mu$; values that share the rest of the prompt are grouped.}
+\label{tab:prompts}
+\footnotesize
+% generated by code/experiments/v2_paper_tables.py; do not edit by hand
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.12\textwidth} >{\raggedright\arraybackslash}p{0.12\textwidth} >{\raggedright\arraybackslash}p{0.66\textwidth}@{}}
+\toprule
+System & $\theta$ & prompt \\
+\midrule
+projectile & 1.6 & a dark ball falling on a plain background with acceleration $\langle\theta\rangle$ meters per second squared, extremely weak gravity, like the Moon, very gentle slow-motion drifting fall, simple physics simulation \\
+projectile & 5 & a dark ball falling on a plain background with acceleration $\langle\theta\rangle$ meters per second squared, weak gravity, slow floaty fall, simple physics simulation \\
+projectile & 7, 9.8 & a dark ball falling on a plain background with acceleration $\langle\theta\rangle$ meters per second squared, normal Earth-like gravity, natural falling speed, simple physics simulation \\
+projectile & 12, 15 & a dark ball falling on a plain background with acceleration $\langle\theta\rangle$ meters per second squared, strong gravity, fast falling speed, simple physics simulation \\
+projectile & 25 & a dark ball falling on a plain background with acceleration $\langle\theta\rangle$ meters per second squared, extremely strong gravity, like Jupiter, very rapid acceleration downward, simple physics simulation \\
+\addlinespace
+bouncing ball & 0.2 & a dark ball bouncing on the ground with coefficient of restitution $\langle\theta\rangle$, a dead, unbouncy ball that barely bounces at all and quickly stops, simple physics simulation, plain background \\
+bouncing ball & 0.6, 0.7, 0.8, 0.9 & a dark ball bouncing on the ground with coefficient of restitution $\langle\theta\rangle$, a normal bouncy ball bouncing with decreasing height each time, simple physics simulation, plain background \\
+bouncing ball & 0.97 & a dark ball bouncing on the ground with coefficient of restitution $\langle\theta\rangle$, an extremely bouncy, superball-like ball that keeps bouncing almost as high each time, simple physics simulation, plain background \\
+\addlinespace
+inclined slide & 0.01 & a dark ball sliding down an incline with friction coefficient $\langle\theta\rangle$, an almost frictionless surface, the ball sliding very fast with little resistance, simple physics simulation, plain background \\
+inclined slide & 0.1, 0.2, 0.3, 0.4 & a dark ball sliding down an incline with friction coefficient $\langle\theta\rangle$, a normal surface with moderate friction, sliding steadily, simple physics simulation, plain background \\
+inclined slide & 1 & a dark ball sliding down an incline with friction coefficient $\langle\theta\rangle$, an extremely high-friction, sticky surface, the ball barely sliding at all, simple physics simulation, plain background \\
+\bottomrule
+\end{tabular} {}
+\end{table}
+
+\section{Further text-channel results}
+\label{app:full}
+Table~\ref{tab:full} gives every pair of the main text-channel sweep.
+
+\paragraph{Request share of Wan2.2-I2V-A14B}
+On the bouncing ball, Wan2.2-I2V-A14B's significant request share (Table~\ref{tab:shares}) comes from a single
+value: its median $\hat e$ is 0.82 at $e=0.2$ and 0.96 to 0.99 at every other request.
+
+\paragraph{Validity without seed control}
+Valid rates differ between the seeded and the seed-free tier (Fisher's exact test) at
+$p<0.01$ in 5 of 21 pairs, as expected if the noise seed drives the output: four noise seeds give a noisy
+estimate of a model's validity rate.
+
+\paragraph{Rater scale use}
+The two plausibility raters use compressed parts of the scale: Qwen3-VL-30B-A3B answers ``2'' for 6 of 2,736
+clips and ``5'' for 53\% of them, and Qwen2.5-VL-7B answers ``5'' for 25 clips.
+
+\begin{table}[h]
+\centering
+\caption{Text channel, all pairs: clips, validity labels (valid, confirmed by the second tracker, invalid fit,
+shape, static, camera), slope, Spearman $\rho$ and parameter recovery error in and out of range.}
+\label{tab:full}
+\resizebox{\textwidth}{!}{% generated by code/experiments/v2_paper_tables.py; do not edit by hand
+\begin{tabular}{@{}ll rrrrrrr lrrr@{}}
+\toprule
+Generator & system & clips & valid & conf. & fit & shape & static & camera & $\beta$ [95\% CI] & $\rho$ & PRE$_\mathrm{in}$ & PRE$_\mathrm{out}$ \\
+\midrule
+LTX-Video & projectile & 112 & 18 & 17 & 80 & 14 & 0 & 0 & $-$0.01 [$-$0.16, 0.13] & $-$0.10 & 0.87 & 0.61 \\
+LTX-Video & bouncing ball & 96 & 5 & 3 & 88 & 2 & 1 & 0 & 3.35 [$-$0.07, 4.72] & 0.50 & 0.23 & 0.29 \\
+LTX-Video & inclined slide & 96 & 63 & 63 & 26 & 7 & 0 & 0 & $-$0.28 [$-$1.03, 0.43] & $-$0.05 & 1.26 & 1.12 \\
+CogVideoX-5B & projectile & 112 & 57 & 57 & 19 & 27 & 0 & 9 & $-$0.05 [$-$0.15, 0.05] & $-$0.03 & 0.99 & 0.87 \\
+CogVideoX-5B & bouncing ball & 96 & 1 & 0 & 94 & 1 & 0 & 0 & -- & -- & -- & -- \\
+CogVideoX-5B & inclined slide & 96 & 11 & 8 & 73 & 12 & 0 & 0 & $-$0.04 [$-$0.24, 0.08] & 0.24 & 1.29 & 0.55 \\
+DynamiCrafter & projectile & 112 & 67 & 66 & 11 & 34 & 0 & 0 & 0.01 [$-$0.02, 0.03] & $-$0.07 & 0.87 & 0.75 \\
+DynamiCrafter & bouncing ball & 96 & 0 & 0 & 69 & 4 & 23 & 0 & -- & -- & -- & -- \\
+DynamiCrafter & inclined slide & 96 & 36 & 35 & 19 & 41 & 0 & 0 & $-$0.16 [$-$2.19, 1.78] & 0.23 & 0.90 & 0.80 \\
+CogVideoX1.5-5B & projectile & 112 & 14 & 14 & 97 & 1 & 0 & 0 & $-$0.01 [$-$0.02, 0.06] & 0.14 & 0.87 & 0.76 \\
+CogVideoX1.5-5B & bouncing ball & 96 & 1 & 1 & 95 & 0 & 0 & 0 & -- & -- & -- & 0.10 \\
+CogVideoX1.5-5B & inclined slide & 96 & 38 & 38 & 55 & 3 & 0 & 0 & 0.04 [$-$0.13, 0.21] & $-$0.04 & 1.18 & 0.98 \\
+Wan2.2-TI2V-5B & projectile & 112 & 38 & 37 & 73 & 1 & 0 & 0 & $-$0.00 [$-$0.01, 0.00] & 0.03 & 0.89 & 0.77 \\
+Wan2.2-TI2V-5B & bouncing ball & 96 & 17 & 11 & 71 & 7 & 1 & 0 & 0.71 [$-$0.21, 2.38] & 0.35 & 0.17 & 0.10 \\
+Wan2.2-TI2V-5B & inclined slide & 96 & 64 & 64 & 3 & 29 & 0 & 0 & $-$0.07 [$-$0.50, 0.37] & 0.03 & 0.92 & 0.67 \\
+Wan2.2-I2V-A14B & projectile & 112 & 85 & 84 & 16 & 11 & 0 & 0 & 0.05 [$-$0.10, 0.23] & 0.05 & 0.86 & 0.73 \\
+Wan2.2-I2V-A14B & bouncing ball & 96 & 47 & 46 & 47 & 2 & 0 & 0 & 0.08 [$-$0.13, 0.32] & 0.30 & 0.12 & 0.20 \\
+Wan2.2-I2V-A14B & inclined slide & 96 & 38 & 38 & 58 & 0 & 0 & 0 & $-$0.05 [$-$1.05, 0.96] & 0.04 & 0.98 & 0.88 \\
+HunyuanVideo-1.5 & projectile & 112 & 57 & 56 & 10 & 45 & 0 & 0 & 0.08 [$-$0.30, 0.37] & 0.47 & 0.40 & 0.51 \\
+HunyuanVideo-1.5 & bouncing ball & 96 & 8 & 5 & 75 & 13 & 0 & 0 & $-$5.43 [$-$27.50, 4.34] & 0.24 & 0.74 & 0.59 \\
+HunyuanVideo-1.5 & inclined slide & 96 & 96 & 96 & 0 & 0 & 0 & 0 & 0.02 [$-$0.28, 0.32] & 0.40 & 1.10 & 0.88 \\
+LTX-2 & projectile & 112 & 72 & 72 & 32 & 1 & 0 & 7 & $-$0.05 [$-$0.26, 0.15] & $-$0.07 & 0.70 & 0.80 \\
+LTX-2 & bouncing ball & 96 & 11 & 10 & 84 & 1 & 0 & 0 & $-$0.18 [$-$1.80, 1.15] & $-$0.24 & 0.13 & 0.24 \\
+LTX-2 & inclined slide & 96 & 96 & 95 & 0 & 0 & 0 & 0 & $-$0.03 [$-$0.78, 0.77] & 0.03 & 1.04 & 0.89 \\
+Cosmos-Predict2-2B & projectile & 112 & 18 & 16 & 94 & 0 & 0 & 0 & $-$0.00 [$-$0.02, 0.02] & 0.35 & 0.89 & 0.80 \\
+Cosmos-Predict2-2B & bouncing ball & 96 & 5 & 1 & 91 & 0 & 0 & 0 & $-$0.00 [$-$0.48, 0.48] & 0.36 & 0.13 & 0.65 \\
+Cosmos-Predict2-2B & inclined slide & 96 & 44 & 40 & 52 & 0 & 0 & 0 & $-$0.01 [$-$0.07, 0.06] & $-$0.06 & 1.21 & 0.74 \\
+\bottomrule
+\end{tabular} {}}
+\end{table}
+
+\end{document}

@@ -1,0 +1,307 @@
+\begin{thebibliography}{10}
+\expandafter\ifx\csname url\endcsname\relax
+  \def\url#1{\texttt{#1}}\fi
+\expandafter\ifx\csname urlprefix\endcsname\relax\def\urlprefix{URL }\fi
+\expandafter\ifx\csname href\endcsname\relax
+  \def\href#1#2{#2} \def\path#1{#1}\fi
+
+\bibitem{brooks2024sora}
+T.~Brooks, B.~Peebles, C.~Holmes, W.~DePue, Y.~Guo, L.~Jing, D.~Schnurr,
+  J.~Taylor, T.~Luhman, E.~Luhman, C.~Ng, R.~Wang, A.~Ramesh,
+  \href{https://openai.com/index/video-generation-models-as-world-simulators/}{Video
+  generation models as world simulators}, OpenAI technical report, accessed 4
+  December 2026 (2024).
+\newline\urlprefix\url{https://openai.com/index/video-generation-models-as-world-simulators/}
+
+\bibitem{agarwal2025cosmos}
+N.~Agarwal, A.~Ali, M.~Bala, Y.~Balaji, E.~Barker, T.~Cai, et~al.,
+  \href{https://arxiv.org/abs/2501.03575}{Cosmos world foundation model
+  platform for physical {AI}} (2025).
+\newblock \href {http://arxiv.org/abs/2501.03575} {\path{arXiv:2501.03575}}.
+\newline\urlprefix\url{https://arxiv.org/abs/2501.03575}
+
+\bibitem{roadmap2025visualworld}
+J.~Yue, Z.~Huang, Z.~Chen, X.~Wang, P.~Wan, Z.~Liu, Simulating the visual world
+  with artificial intelligence: A roadmap, arXiv preprint arXiv:2511.08585
+  (2025).
+
+\bibitem{embodiedworld2026}
+Y.~Deng, Z.~Pan, H.~Zhang, X.~Li, R.~Hu, Y.~Ding, Y.~Zou, Y.~Zeng, D.~Zhou,
+  Rethinking video generation model for the embodied world, in: Proceedings of
+  the 43rd International Conference on Machine Learning (ICML), Vol. 306 of
+  Proceedings of Machine Learning Research, 2026, pp. 24240--24283.
+
+\bibitem{bansal2024videophy}
+H.~Bansal, Z.~Lin, T.~Xie, Z.~Zong, M.~Yarom, Y.~Bitton, C.~Jiang, Y.~Sun,
+  K.-W. Chang, A.~Grover, {VideoPhy}: Evaluating physical commonsense for video
+  generation, in: International Conference on Learning Representations, Vol.
+  2025, 2025, pp. 102075--102121.
+
+\bibitem{bansal2025videophy2}
+H.~Bansal, C.~Peng, Y.~Bitton, R.~Goldenberg, A.~Grover, K.-W. Chang,
+  {VideoPhy-2}: A challenging action-centric physical commonsense evaluation in
+  video generation, in: International Conference on Learning Representations,
+  Vol. 2026, 2026, pp. 118456--118470.
+
+\bibitem{meng2024phygenbench}
+F.~Meng, J.~Liao, X.~Tan, Q.~Lu, W.~Shao, K.~Zhang, Y.~Cheng, D.~Li, P.~Luo,
+  Towards world simulator: Crafting physical commonsense-based benchmark for
+  video generation, in: Proceedings of the 42nd International Conference on
+  Machine Learning (ICML), Vol. 267 of Proceedings of Machine Learning
+  Research, 2025, pp. 43781--43806.
+
+\bibitem{phyworldbench2025}
+J.~Gu, X.~Liu, Y.~Zeng, A.~Nagarajan, F.~Zhu, D.~Hong, Y.~Fan, Q.~Yan, K.~Zhou,
+  M.-Y. Liu, et~al., {PhyWorldBench}: A comprehensive evaluation of physical
+  realism in text-to-video models, in: International Conference on Learning
+  Representations, Vol. 2026, 2026, pp. 75130--75164.
+
+\bibitem{vbench2_2025}
+D.~Zheng, Z.~Huang, H.~Liu, K.~Zou, Y.~He, F.~Zhang, L.~Gu, Y.~Zhang, J.~He,
+  W.-S. Zheng, et~al., {VBench-2.0}: Advancing video generation benchmark suite
+  for intrinsic faithfulness, arXiv preprint arXiv:2503.21755 (2025).
+
+\bibitem{li2025worldmodelbench}
+D.~Li, Y.~Fang, Y.~Chen, S.~Yang, S.~Cao, J.~Wong, M.~Luo, X.~Wang, H.~Yin,
+  J.~E. Gonzalez, et~al., {WorldModelBench}: Judging video generation models as
+  world models, in: Advances in Neural Information Processing Systems
+  (NeurIPS), Datasets and Benchmarks Track, 2025, arXiv:2502.20694.
+
+\bibitem{phyground2026}
+J.~Lin, A.~Akbari, Y.~He, L.~Zhao, H.~Zhang, A.~Akbari, X.~Xu, Z.~Y. Lu,
+  E.~Nan, H.~Deng, et~al., {PhyGround}: Benchmarking physical reasoning in
+  generative world models, arXiv preprint arXiv:2605.10806 (2026).
+
+\bibitem{zhang2026physioneval}
+Q.~Zhang, P.~Jing, H.-X. Yu, F.~Ding, F.~Nie, W.~Wang, Y.~Du, J.~Zou, J.~Wu,
+  B.~Shuai, {Physion-Eval}: Evaluating physical realism in generated video via
+  human reasoning (2026).
+\newblock \href {http://arxiv.org/abs/2603.19607} {\path{arXiv:2603.19607}}.
+
+\bibitem{motamed2025physicsiq}
+S.~Motamed, L.~Culp, K.~Swersky, P.~Jaini, R.~Geirhos, Do generative video
+  models understand physical principles?, in: 2026 IEEE/CVF Winter Conference
+  on Applications of Computer Vision (WACV), IEEE, 2026, pp. 948--958.
+
+\bibitem{li2025pisa}
+C.~Li, O.~Michel, X.~Pan, S.~Liu, M.~Roberts, S.~Xie, {PISA} experiments:
+  Exploring physics post-training for video diffusion models by watching stuff
+  drop, in: International Conference on Machine Learning, 2025, pp.
+  35685--35709.
+\newblock \href {http://arxiv.org/abs/2503.09595} {\path{arXiv:2503.09595}}.
+
+\bibitem{zhang2025morpheus}
+A.~Tragoudaras, C.~Zhang, D.~Cherniavskii, A.~Vozikis, T.~Nijdam, D.~W.~E.
+  Prinzhorn, M.~Bodracska, N.~Sebe, A.~Zadaianchuk, S.~Gavves, Evaluating
+  {N}ewtonian mechanics in video generative models with real physical systems,
+  in: Proceedings of the 43rd International Conference on Machine Learning
+  (ICML), Vol. 306 of Proceedings of Machine Learning Research, 2026, pp.
+  121912--121951, first version titled ``Morpheus: Benchmarking physical
+  reasoning of video generative models with real physical experiments''.
+
+\bibitem{thozhiyoor2026gravity}
+V.~V. Thozhiyoor, S.~Tripathi, V.~B. Radhakrishnan, A.~Bhattad, Objects in
+  generated videos are slower than they appear: Models suffer sub-{E}arth
+  gravity and don't know {G}alileo's principle...for now, in: Proceedings of
+  the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)
+  Findings, 2026, pp. 3830--3839.
+
+\bibitem{milkey2026physicslens}
+I.~Milkey, S.~Sagar, A.~Taparia, X.~Liu, J.~Wen, R.~Senanayake, {PhysicsLENS:}
+  diagnosing physical property blindness in video generation models, arXiv
+  preprint arXiv:2610.01162 (2026).
+\newblock \href {https://doi.org/10.48550/arXiv.2610.01162}
+  {\path{doi:10.48550/arXiv.2610.01162}}.
+
+\bibitem{li2026physresponse}
+Y.~Li, S.~Zhang, H.~Tian, B.~Rao, W.~Li, Y.~Hou, Z.~Wang, Z.~Wang, L.~Lin,
+  L.~Luo, J.~Huang, K.~Yang, J.~Tan, P.~Hu, X.~Liang, {PhysResponse:} probing
+  the physics of video generation with controlled interventions, arXiv preprint
+  arXiv:2611.24419 (2026).
+\newblock \href {https://doi.org/10.48550/arXiv.2611.24419}
+  {\path{doi:10.48550/arXiv.2611.24419}}.
+
+\bibitem{khanbayov2026physweepdata}
+R.~Khanbayov, H.~Kurban, {PhysWeep}: do image-to-video generators realize a
+  requested physical parameter? [dataset], Hugging Face (2026).
+\newblock \href {https://doi.org/10.57967/hf/12184}
+  {\path{doi:10.57967/hf/12184}}.
+
+\bibitem{khanbayov2026physweeppreprint}
+R.~Khanbayov, H.~Kurban, {PhysWeep:} does a video generator realize the physics
+  you ask for?, arXiv preprint arXiv:2609.06207 (2026).
+\newblock \href {https://doi.org/10.48550/arXiv.2609.06207}
+  {\path{doi:10.48550/arXiv.2609.06207}}.
+
+\bibitem{t2vphysbench2025}
+X.~Guo, J.~Huo, Z.~Shi, Z.~Song, J.~Zhang, J.~Zhao, {T2VPhysBench}: A
+  first-principles benchmark for physical consistency in text-to-video
+  generation, arXiv preprint arXiv:2505.00337 (2025).
+
+\bibitem{likephys2025}
+J.~Yuan, F.~Pizzati, F.~Pinto, L.~Kunze, I.~Laptev, P.~Newman, P.~Torr,
+  D.~De~Martini, {LikePhys}: Evaluating intuitive physics understanding in
+  video diffusion models via likelihood preference, in: International
+  Conference on Learning Representations, Vol. 2026, 2026, pp. 129700--129722.
+
+\bibitem{thozhiyoor2026principia}
+V.~V. Thozhiyoor, S.~Tripathi, V.~B. Radhakrishnan, A.~Bhattad, Principia:
+  Relational physics tests for video models, arXiv preprint arXiv:2609.04200
+  (2026).
+\newblock \href {https://doi.org/10.48550/arXiv.2609.04200}
+  {\path{doi:10.48550/arXiv.2609.04200}}.
+
+\bibitem{li2026motionwithoutstate}
+W.~Li, J.~Wu, Y.~Song, X.~Lin, X.~Chen, Motion without state: Probing dynamical
+  consistency and conditioning bias in video models, arXiv preprint
+  arXiv:2610.05135 (2026).
+\newblock \href {https://doi.org/10.48550/arXiv.2610.05135}
+  {\path{doi:10.48550/arXiv.2610.05135}}.
+
+\bibitem{begiristain2026cronos}
+L.~Begiristain, O.~Dünkel, A.~Kortylewski, {CRONOS}: Benchmarking
+  counterfactual physical consistency in video models (2026).
+\newblock \href {http://arxiv.org/abs/2605.23699} {\path{arXiv:2605.23699}}.
+
+\bibitem{kang2025howfar}
+B.~Kang, Y.~Yue, R.~Lu, Z.~Lin, Y.~Zhao, K.~Wang, G.~Huang, J.~Feng, How far is
+  video generation from world model: A physical law perspective, in:
+  Proceedings of the 42nd International Conference on Machine Learning (ICML),
+  Vol. 267 of Proceedings of Machine Learning Research, 2025, pp. 28991--29017.
+
+\bibitem{li2023pacnerf}
+X.~Li, Y.-L. Qiao, P.~Y. Chen, K.~M. Jatavallabhula, M.~Lin, C.~Jiang, C.~Gan,
+  {PAC-NeRF}: Physics augmented continuum neural radiance fields for
+  geometry-agnostic system identification, in: International Conference on
+  Learning Representations (ICLR), 2023, arXiv:2303.05512.
+
+\bibitem{inferring2025dynamic}
+G.~Zhan, X.~Ma, W.~Xie, A.~Zisserman, Inferring dynamic physical properties
+  from video foundation models, in: Proceedings of the IEEE/CVF Conference on
+  Computer Vision and Pattern Recognition, 2026, pp. 5214--5224.
+
+\bibitem{karaev2023cotracker}
+N.~Karaev, I.~Rocco, B.~Graham, N.~Neverova, A.~Vedaldi, C.~Rupprecht,
+  {CoTracker}: It is better to track together, in: Computer Vision -- ECCV
+  2024, Lecture Notes in Computer Science, Springer, 2024, pp. 18--35.
+\newblock \href {https://doi.org/10.1007/978-3-031-73033-7_2}
+  {\path{doi:10.1007/978-3-031-73033-7_2}}.
+
+\bibitem{karaev2024cotracker3}
+N.~Karaev, Y.~Makarov, J.~Wang, N.~Neverova, A.~Vedaldi, C.~Rupprecht,
+  {CoTracker3}: Simpler and better point tracking by pseudo-labelling real
+  videos, in: Proceedings of the IEEE/CVF International Conference on Computer
+  Vision (ICCV), 2025, pp. 6013--6022.
+
+\bibitem{liu2024physgen}
+S.~Liu, Z.~Ren, S.~Gupta, S.~Wang, {PhysGen}: Rigid-body physics-grounded
+  image-to-video generation, in: European Conference on Computer Vision (ECCV),
+  2024, arXiv:2409.18964.
+
+\bibitem{gillman2025forceprompting}
+N.~Gillman, C.~Herrmann, M.~Freeman, D.~Aggarwal, E.~Luo, D.~Sun, C.~Sun, Force
+  prompting: Video generation models can learn and generalize physics-based
+  control signals, in: Advances in Neural Information Processing Systems, 2025.
+
+\bibitem{physchoreo2025}
+H.~Zhang, T.~Huang, Z.~Wan, X.~Jin, H.~Zhang, H.~Li, W.~Zuo, {PhysChoreo}:
+  Physics-controllable video generation with part-aware semantic grounding, in:
+  Computer Vision -- ECCV 2026, Lecture Notes in Computer Science, Springer,
+  2026, pp. 155--173.
+\newblock \href {https://doi.org/10.1007/978-3-032-36984-0_9}
+  {\path{doi:10.1007/978-3-032-36984-0_9}}.
+
+\bibitem{phyparam2026}
+Y.~Li, H.~Wen, B.~Song, J.~Zhu, A.~Hao, C.~Chen, J.~Chen, J.~Wu, X.~Chu,
+  M.~Wang, Learning explicit physical parameter control and benchmarking for
+  video generation (2026).
+\newblock \href {http://arxiv.org/abs/2607.18924} {\path{arXiv:2607.18924}}.
+
+\bibitem{videorepa2025}
+X.~Zhang, J.~Liao, S.~Zhang, F.~Meng, X.~Wan, J.~Yan, Y.~Cheng, {VideoREPA}:
+  Learning physics for video generation through relational alignment with
+  foundation models, Advances in Neural Information Processing Systems 38
+  (2026) 122647--122676.
+
+\bibitem{lapg2026}
+Z.~Yang, Y.~Bin, X.~I.~A. Yang, S.~Chen,
+  \href{https://arxiv.org/abs/2606.11277}{Least-action-guided diffusion for
+  physical extrapolation} (2026).
+\newblock \href {http://arxiv.org/abs/2606.11277} {\path{arXiv:2606.11277}}.
+\newline\urlprefix\url{https://arxiv.org/abs/2606.11277}
+
+\bibitem{yue2026scenario}
+C.~Yue, Y.~Chen, S.~Fan, Y.~Han, W.~Zhang, C.~Luo, Z.~Chen, {SCENARIO:}
+  physically controllable video generation with physical scene guidance, arXiv
+  preprint arXiv:2611.39719 (2026).
+\newblock \href {https://doi.org/10.48550/arXiv.2611.39719}
+  {\path{doi:10.48550/arXiv.2611.39719}}.
+
+\bibitem{xu2025goodseed}
+K.~Xu, L.~Zhang, J.~Shi, Good seed makes a good crop: Discovering secret seeds
+  in text-to-image diffusion models, in: Proceedings of the Winter Conference
+  on Applications of Computer Vision (WACV), 2025, pp. 3024--3034.
+
+\bibitem{hacohen2024ltxvideo}
+Y.~HaCohen, N.~Chiprut, B.~Brazowski, D.~Shalem, D.~Moshe, E.~Richardson,
+  E.~Levin, G.~Shiran, N.~Zabari, O.~Gordon, P.~Panet, S.~Weissbuch,
+  V.~Kulikov, Y.~Bitterman, Z.~Melumian, O.~Bibi,
+  \href{https://arxiv.org/abs/2501.00103}{{LTX-Video}: Realtime video latent
+  diffusion} (2024).
+\newblock \href {http://arxiv.org/abs/2501.00103} {\path{arXiv:2501.00103}}.
+\newline\urlprefix\url{https://arxiv.org/abs/2501.00103}
+
+\bibitem{yang2024cogvideox}
+Z.~Yang, J.~Teng, W.~Zheng, M.~Ding, S.~Huang, J.~Xu, Y.~Yang, W.~Hong,
+  X.~Zhang, G.~Feng, D.~Yin, Y.~Zhang, W.~Wang, Y.~Cheng, B.~Xu, X.~Gu,
+  Y.~Dong, J.~Tang, {CogVideoX}: Text-to-video diffusion models with an expert
+  transformer, in: International Conference on Learning Representations, Vol.
+  2025, 2025, pp. 83048--83077.
+
+\bibitem{xing2024dynamicrafter}
+J.~Xing, M.~Xia, Y.~Zhang, H.~Chen, W.~Yu, H.~Liu, G.~Liu, X.~Wang, Y.~Shan,
+  T.-T. Wong, {DynamiCrafter}: Animating open-domain images with video
+  diffusion priors, in: Computer Vision -- ECCV 2024, Lecture Notes in Computer
+  Science, Springer, 2024, pp. 399--417.
+\newblock \href {https://doi.org/10.1007/978-3-031-72952-2_23}
+  {\path{doi:10.1007/978-3-031-72952-2_23}}.
+
+\bibitem{wan2025}
+T.~Wan, A.~Wang, B.~Ai, B.~Wen, C.~Mao, C.-W. Xie, D.~Chen, F.~Yu, H.~Zhao,
+  J.~Yang, J.~Zeng, J.~Wang, J.~Zhang, J.~Zhou, J.~Wang, J.~Chen, K.~Zhu,
+  K.~Zhao, K.~Yan, L.~Huang, M.~Feng, N.~Zhang, P.~Li, P.~Wu, R.~Chu, R.~Feng,
+  S.~Zhang, S.~Sun, T.~Fang, T.~Wang, T.~Gui, T.~Weng, T.~Shen, W.~Lin,
+  W.~Wang, W.~Wang, W.~Zhou, W.~Wang, W.~Shen, W.~Yu, X.~Shi, X.~Huang, X.~Xu,
+  Y.~Kou, Y.~Lv, Y.~Li, Y.~Liu, Y.~Wang, Y.~Zhang, Y.~Huang, Y.~Li, Y.~Wu,
+  Y.~Liu, Y.~Pan, Y.~Zheng, Y.~Hong, Y.~Shi, Y.~Feng, Z.~Jiang, Z.~Han, Z.-F.
+  Wu, Z.~Liu, \href{https://arxiv.org/abs/2503.20314}{Wan: Open and advanced
+  large-scale video generative models} (2025).
+\newblock \href {http://arxiv.org/abs/2503.20314} {\path{arXiv:2503.20314}}.
+\newline\urlprefix\url{https://arxiv.org/abs/2503.20314}
+
+\bibitem{wu2025hunyuanvideo15}
+B.~Wu, C.~Zou, C.~Li, D.~Huang, F.~Yang, H.~Tan, J.~Peng, J.~Wu, J.~Xiong,
+  J.~Jiang, et~al., {HunyuanVideo} 1.5 technical report (2025).
+\newblock \href {http://arxiv.org/abs/2511.18870} {\path{arXiv:2511.18870}}.
+
+\bibitem{hacohen2026ltx2}
+Y.~HaCohen, B.~Brazowski, N.~Chiprut, Y.~Bitterman, A.~Kvochko, A.~Berkowitz,
+  D.~Shalem, D.~Lifschitz, D.~Moshe, E.~Porat, et~al., {LTX-2}: Efficient joint
+  audio-visual foundation model (2026).
+\newblock \href {http://arxiv.org/abs/2601.03233} {\path{arXiv:2601.03233}}.
+
+\bibitem{qwen25vl}
+S.~Bai, K.~Chen, X.~Liu, J.~Wang, W.~Ge, S.~Song, K.~Dang, P.~Wang, S.~Wang,
+  J.~Tang, H.~Zhong, Y.~Zhu, M.~Yang, Z.~Li, J.~Wan, P.~Wang, W.~Ding, Z.~Fu,
+  Y.~Xu, J.~Ye, X.~Zhang, T.~Xie, Z.~Cheng, H.~Zhang, Z.~Yang, H.~Xu, J.~Lin,
+  \href{https://arxiv.org/abs/2502.13923}{{Qwen2.5-VL} technical report}
+  (2025).
+\newblock \href {http://arxiv.org/abs/2502.13923} {\path{arXiv:2502.13923}}.
+\newline\urlprefix\url{https://arxiv.org/abs/2502.13923}
+
+\bibitem{bai2025qwen3vl}
+S.~Bai, Y.~Cai, R.~Chen, K.~Chen, X.~Chen, Z.~Cheng, L.~Deng, W.~Ding, C.~Gao,
+  C.~Ge, et~al., {Qwen3-VL} technical report (2025).
+\newblock \href {http://arxiv.org/abs/2511.21631} {\path{arXiv:2511.21631}}.
+
+\end{thebibliography}
