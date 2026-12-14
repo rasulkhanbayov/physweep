@@ -81,10 +81,23 @@
   year={2026}
 }
 
+% Group N (2026-12-07): arXiv API 2606.05328v2, same six authors, no journal reference; no venue found on Crossref
+% or OpenReview.
 @article{invisiblehand2026,
   title={The Invisible Hand of Physics: When Video Diffusion Models Know More Than They Show},
   author={Esmati, Parsa and Nath, Somjit and Hofmann, Katja and Nowrouzezahrai, Derek and Kahou, Samira Ebrahimi and Mirmehdi, Majid},
   journal={arXiv preprint arXiv:2606.05328},
+  doi={10.48550/arXiv.2606.05328},
+  year={2026}
+}
+
+% Group N (2026-12-07): arXiv API 2610.03154v1 (2 Oct 2026), four authors; OpenReview has it as a withdrawn ICLR 2027
+% submission, so it is cited as a preprint.
+@article{kneifl2026activations,
+  title={Does Physics Live in the Activations? {Localizing} Physical Quantities in Video Diffusion Models},
+  author={Kneifl, Jonas and Skalski, Jakub and Twardowski, Bart{\l}omiej and Deja, Kamil},
+  journal={arXiv preprint arXiv:2610.03154},
+  doi={10.48550/arXiv.2610.03154},
   year={2026}
 }
 
@@ -97,10 +110,13 @@
   year={2026}
 }
 
+% Literature audit, Group N (2026-12-07): TRAVL re-checked on the arXiv API (2510.07550v1, same four authors, no
+% journal reference); OpenReview lists it only as CoRR 2025. Title acronym protected for elsarticle-num.
 @article{travl2025,
-  title={Travl: A recipe for making video-language models better judges of physics implausibility},
+  title={{TRAVL:} A Recipe for Making Video-Language Models Better Judges of Physics Implausibility},
   author={Motamed, Saman and Chen, Minghao and Van Gool, Luc and Laina, Iro},
   journal={arXiv preprint arXiv:2510.07550},
+  doi={10.48550/arXiv.2510.07550},
   year={2025}
 }
 
@@ -594,16 +610,119 @@
 @article{thozhiyoor2026principia,
   title={Principia: Relational Physics Tests for Video Models},
   author={Thozhiyoor, Varun Varma and Tripathi, Shivam and Radhakrishnan, Venkatesh Babu and Bhattad, Anand},
-  journal={arXiv preprint arXiv:2609.04200},
+  journal={arXiv preprint arXiv:2609.04200, accepted to NeurIPS 2026},
   doi={10.48550/arXiv.2609.04200},
   year={2026}
 }
+% Venue note from the project page (principiabench.github.io, read 2026-12-07: "Accepted to NeurIPS 2026");
+% the track and proceedings pages could not be read (OpenReview returned 403), so it stays an arXiv entry.
+% The status sits in the journal field because elsarticle-num prints an article's note with no separator
+% when the entry has no volume.
 
 @article{li2026motionwithoutstate,
   title={Motion Without State: Probing Dynamical Consistency and Conditioning Bias in Video Models},
   author={Li, Weihan and Wu, Junhao and Song, Yuhan and Lin, Xiaofeng and Chen, Xinlei},
   journal={arXiv preprint arXiv:2610.05135},
   doi={10.48550/arXiv.2610.05135},
+  year={2026}
+}
+
+% Literature audit, Group J (2026-12-07). arXiv records (authors, versions) re-read from the arXiv API that day.
+% PhysEval: camera-ready PDF read 2026-12-07 ("40th Conference on Neural Information Processing Systems (NeurIPS
+% 2026). Track on Evaluations and Datasets."; OpenReview venue "NeurIPS 2026 Evaluations and Datasets Track
+% poster", forum 26VREDvTyr). No arXiv version (title search, 2026-12-07); pages not yet available.
+@inproceedings{zeng2026physeval,
+  title={{PhysEval:} Quantifying the Gap Between Video Generation and World Physical Laws},
+  author={Zeng, Hongchu and Wu, Sijing and Zhou, Yanhan and Li, Yunhao and Duan, Huiyu and Zhu, Yucheng and Min, Xiongkuo and Zhai, Guangtao},
+  booktitle={Advances in Neural Information Processing Systems (NeurIPS), Evaluations and Datasets Track},
+  url={https://openreview.net/forum?id=26VREDvTyr},
+  year={2026}
+}
+
+@article{cui2026physq2qbench,
+  title={{PhysQ2QBench:} Trustworthy Evaluation of Physical Consistency in Video Generation from Qualitative to Quantitative},
+  author={Cui, Yakun and Zeng, Bocheng and Wu, Wangchenhui and Du, Hang and Yu, Baijia and Geng, Tiantian and Wang, Chenye and Zhang, Yuyao and Han, Sirui},
+  journal={arXiv preprint arXiv:2611.40807},
+  doi={10.48550/arXiv.2611.40807},
+  year={2026}
+}
+
+@article{hu2026physeditworld,
+  title={{PhysEditWorld:} A Large-Scale Dataset Toward Physics-Editable World Models},
+  author={Hu, Bin and Ma, Yanwen and Huang, Jiehui and Zhang, Ziliang and Wu, Haoning and Zhang, Ruicheng and Li, Yaokun and Wang, Zijun and Zhang, Yuechen and Tseng, Chun-Mei and Li, Hanhui and Qian, Shengju and Zhou, Jun and Zhang, Kaipeng and Liang, Xiaodan and Jia, Jiaya and Li, Xiu},
+  journal={arXiv preprint arXiv:2606.26694},
+  doi={10.48550/arXiv.2606.26694},
+  year={2026}
+}
+
+@article{wang2026gauge,
+  title={{GAUGE:} A Measurement-Grounded Benchmark for Physical Fidelity in Simulation Engines and Video World Models},
+  author={Wang, Shuai and Feng, Yaxin and Jiang, Xuekun and Tian, Shihan and Yan, Ningyu and Shen, Xing and Lyu, Chaoyang and Wang, Hui and Zhou, Yunsong and Wang, Hanqing and Pang, Jiangmiao and Xiang, Yang and Gao, Xing and Shen, Chunhua and Zhang, Weinan},
+  journal={arXiv preprint arXiv:2608.05948},
+  doi={10.48550/arXiv.2608.05948},
+  year={2026}
+}
+
+@article{upadhyay2026worldbench,
+  title={{WorldBench:} Benchmarking Physical Understanding of World Models by Isolating Physics Concepts},
+  author={Upadhyay, Rishi and Zhang, Howard and Solomon, Jim and Agrawal, Ayush and Ba, Yunhao and Wong, Alex and de Melo, Celso M. and Kadambi, Achuta},
+  journal={arXiv preprint arXiv:2601.21282},
+  doi={10.48550/arXiv.2601.21282},
+  year={2026}
+}
+
+% Literature audit, Group L (2026-12-07): initial noise and motion in video diffusion. Author lists from the arXiv
+% API; venues from Crossref (FreeInit, FreeTraj, Go-with-the-Flow) and OpenReview (ANSE, "ICLR 2026 Poster").
+% FreeInit: arXiv:2312.07537, published in ECCV 2024 (LNCS), pp. 378-394.
+@inproceedings{wu2024freeinit,
+  title        = {{FreeInit}: Bridging Initialization Gap in Video Diffusion Models},
+  author       = {Wu, Tianxing and Si, Chenyang and Jiang, Yuming and Huang, Ziqi and Liu, Ziwei},
+  booktitle    = {Computer Vision -- ECCV 2024},
+  series       = {Lecture Notes in Computer Science},
+  publisher    = {Springer},
+  pages        = {378--394},
+  year         = {2024},
+  doi          = {10.1007/978-3-031-72646-0_22}
+}
+
+% FreeTraj: arXiv:2406.16863 ("...in Video Diffusion Models"); the IJCV version, cited here, is titled
+% "...via Noise Guided Video Diffusion" (vol. 134, issue 4, article 165, published 2026-03-07; same six authors).
+@article{qiu2026freetraj,
+  title={{FreeTraj:} Tuning-Free Trajectory Control via Noise Guided Video Diffusion},
+  author={Qiu, Haonan and Chen, Zhaoxi and Wang, Zhouxia and He, Yingqing and Xia, Menghan and Liu, Ziwei},
+  journal={International Journal of Computer Vision},
+  volume={134},
+  number={4},
+  pages={165},
+  doi={10.1007/s11263-026-02732-3},
+  year={2026}
+}
+
+% Go-with-the-Flow: arXiv:2501.08331 (comment "Accepted to CVPR'25 as Oral").
+@inproceedings{burgert2025gowiththeflow,
+  title={{Go-with-the-Flow:} Motion-Controllable Video Diffusion Models Using Real-Time Warped Noise},
+  author={Burgert, Ryan and Xu, Yuancheng and Xian, Wenqi and Pilarski, Oliver and Clausen, Pascal and He, Mingming and Ma, Li and Deng, Yitong and Li, Lingxiao and Mousavi, Mohsen and Ryoo, Michael and Debevec, Paul and Yu, Ning},
+  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages={13--23},
+  doi={10.1109/CVPR52734.2025.00011},
+  year={2025}
+}
+
+% ANSE: arXiv:2505.17561 (comment "Cam ready version of ICLR 26"); OpenReview forum 11dzFZ2UM1.
+@inproceedings{kim2026anse,
+  title={Model Already Knows the Best Noise: {Bayesian} Active Noise Selection via Attention in Video Diffusion Model},
+  author={Kim, Kwanyoung and Kim, Sanghyun},
+  booktitle={International Conference on Learning Representations (ICLR)},
+  url={https://openreview.net/forum?id=11dzFZ2UM1},
+  year={2026}
+}
+
+% Seeking Physics in Diffusion Noise: arXiv v3, no venue found (Crossref title search, 2026-12-07).
+@article{tang2026seekingphysics,
+  title={Seeking Physics in Diffusion Noise},
+  author={Tang, Chujun and Zhong, Lei and Ding, Fangqiang},
+  journal={arXiv preprint arXiv:2603.14294},
+  doi={10.48550/arXiv.2603.14294},
   year={2026}
 }
 

@@ -51,7 +51,7 @@ comes from, see `PROVENANCE.md`.
   `v2_figures.py`), postal address added (PO Box 34110, Education City), and `paper_ivc/cover_letter.tex`
   rewritten for IVC (it was a template from another manuscript).
   Dataset released 2026-12-05 (the authors ran the upload): https://huggingface.co/datasets/rasulkhanbayov/physweep,
-  public; the link is in `main.tex` (contributions, Data availability, reference [dataset]) and the cover letter.
+  public; the link is in `main.tex` (after the contributions, Data availability, reference [dataset]) and the cover letter.
   DOI 10.57967/hf/12184 is in the reference. Still needed for submission: the figures as separate files and
   the declarations form (`paper_ivc/README.md`).
   Scope review 2026-12-05/06: Groups A (main claims stated precisely, a selection check added), D (clarity)
@@ -60,6 +60,43 @@ comes from, see `PROVENANCE.md`.
   PhysicsLENS and PhysResponse), the preprint citation, Group F (frame channel as the contrast) and Group G
   (robustness checks in their own Sec. 7.4) and Group H (in-range set defined, why the slope uses it, the
   projectile's in-range prompt words) done; the second pass is complete (`paper_ivc/README.md`).
+  Literature audit 2026-12-07: six groups planned (I-N, `paper_ivc/README.md`); Group I (how close work is
+  described: Morpheus, Thozhiyoor et al., CRONOS, Kang et al., PhyParam; Principia's venue) and Group J (PhysEval,
+  PhysQ2QBench, PhysEditWorld, GAUGE, WorldBench added; contribution 3 leads with the attribution and the frame
+  contrast, the text-channel result agrees with concurrent reports) and Group K (validity claim narrowed against
+  earlier pre-fit filters; the injection result kept as the distinction) and Group L (the sampling-seed paragraph:
+  noise-and-motion papers cited, the claim stated as attribution, not "noise matters") and Group M (the frame
+  channel against WorldBench and Kang et al.) and Group N (raters against Physics-IQ, TRAVL and PhysicsLENS; a
+  Discussion sentence on probing studies) done. The literature audit is complete; re-check each new reference on
+  arXiv when it is added. A second pass (2026-12-07) changed one sentence only (introduction, "None of them
+  measures how much of the realized value ..."); the authors want no further growth: narrow claims, do not add
+  text or references. Related Work condensed 2026-12-07 (Group U): 1,239 to 807 counted words, all 42 citations kept, no claim added.
+  Story audit done 2026-12-07 (Groups R-T): the introduction states one central finding and three contributions,
+  the abstract ends on the implication, "not realized" replaces "does not follow / does not reach".
+  Method audit done 2026-12-08 (Groups V-Y, `LOG.md`): text matched to the code (recovery error, floor contact,
+  the ball's fit gate), missing settings added, the decomposition's permutation test made exact (labels permuted
+  within the cells of the other two factors), noise share significant in 11 of 22 pairs (was 14), request in 2
+  (was 4); two exploratory checks archived (`v2_text_sweep_ci.py`, `v2_threshold_sensitivity.py`). Main text
+  6,474 to 6,607 counted words. Registry 1,463 entries, 0 ANCHOR.
+  Theory audit done 2026-12-08 (Groups Z1, Z2; Z3 skipped, `LOG.md`): slope bound simplified to
+  epsilon/sigma_theta; Appendix C's proposition cut to the two parts the paper uses (slope and R^2 vanish, the
+  shares separate seed-fixed from noisy output) with the limit regime stated. Main text 6,604 counted words.
+  Math verification done 2026-12-08 (Groups M1-M4; M5 skipped, `LOG.md`): five text errors fixed (population SD in
+  the slope bound, sign of the projectile estimator, Proposition (i)'s R^2 claim, the scene seed in Appendix C's
+  model, the additivity step in its proof); decompositions need more clips than model parameters, so Table 5
+  has two more "--" cells and the noise share is significant in 11 of 20 pairs; beta = 0 replaces beta ~ 0 in the
+  scale sentence; grand mean m, conditioning x(s_0, theta). Main text 6,605 counted words.
+  Claim-evidence audit 2026-12-08 (O1-O4, P1, P2 done; Q2 done 2026-12-14; P3, O1b, O5 not approved;
+  `LOG.md`): wording
+  narrowed (-14 words); rebound-window and fit-gate-only checks run (`v2_rule_checks.py`, results_v2/
+  rebound_window*.{json,md}, fitgate_only.{json,md}) and reported in Sec. 5 and 7.5. Main text 6,688 counted
+  words. OPEN: Q1 blind visual audit of the validity labels. Materials in
+  /export/hbku-research/rakh90100/physweep_revision/label_audit/rater_materials (read INSTRUCTIONS.txt; fill
+  answers_rater1.csv, 200 clips, and a second rater answers_rater2.csv, 50 clips); then from REVISION/code run
+  `python experiments/v2_label_audit.py score --out /export/hbku-research/rakh90100/physweep_revision/label_audit --write-results` and apply the pre-registered reading in LOG.md.
+  Q2 prompt wording done 2026-12-14 (runs prompt_terse, prompt_verbose; `v2_prompt_check.py`, results_v2/
+  prompt_wording.{json,md}): no slope nonzero in the four runs; terse wording cuts LTX-2's valid clips 72 -> 29
+  and removes HunyuanVideo-1.5's request share. Stated in Limitations; main text 6,719 counted words.
 - `paper/main.tex` is still the submitted WACV text with v1 numbers; only Table 1's ω grid is fixed. WACV rejected
   it (confirmed by the authors 2026-12-07), so the IVC cover letter's "not under consideration elsewhere" holds.
   An earlier version is public as arXiv:2609.06207 (PhysResponse cites it as its ref. 18); the IVC text and cover letter

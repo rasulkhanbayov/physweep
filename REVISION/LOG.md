@@ -1199,3 +1199,640 @@ it never asks what the recovered value follows).
   mismatches are the known ones in the old WACV `paper/` files; all 364 ivc entries pass. Release staging refreshed
   (169 non-video files re-hashed, all pass `sha256sum -c`); package rebuilt, pixel-identical to the master on all
   41 pages, cover letter unchanged (one page). The scope review's second pass (Groups E-H) is complete.
+
+## 2026-12-07 — literature audit Group I: how close work is described
+
+- Audit (closest work read in full from arXiv/proceedings PDFs; texts kept in the session scratchpad): six groups
+  planned, I-N (`paper_ivc/README.md`). Group I corrects descriptions only; no claim of ours changes.
+- Related Work, quantitative readouts: Morpheus now says it fits conservation laws "after automatically discarding
+  clips in which objects do not persist, their number changes, or little moves" (its pre-fit filter, relevant to
+  our validity layer). Thozhiyoor et al. (CVPR Findings): added "a prompt that states 9.8 m s^-2 does not
+  significantly change it" (their Table 2 and the "Expanded Prompt" appendix). CRONOS: "tests whether predictions
+  change consistently under counterfactual interventions" -> "compares how much counterfactual interventions change
+  the quality of generated rollouts with how much resampling the seed does". Kang et al. (ICML 2025): "probe in- and
+  out-of-distribution generalization ... with models trained from scratch" -> they "train models from scratch on
+  synthetic 2D physics, condition them on the first three frames, and find that out of distribution the generated
+  motion mimics the closest training example instead of following the law".
+- Related Work, physics-aware generation: new sentence on PhyParam's benchmark, which gives existing generators the
+  physical parameters of simulated scenes and scores their videos against the simulated references by motion
+  statistics, mask overlap and VLM questions, without recovering the parameter.
+- refs.bib: Principia's entry says "accepted to NeurIPS 2026" (project page principiabench.github.io, read
+  2026-12-07; OpenReview returned 403, so track and proceedings are not confirmed and it stays an arXiv entry). The
+  status is in the journal field: elsarticle-num printed it as "arXiv:2609.04200Accepted" when it was a note.
+- Registry: two external entries appended (the quoted 9.8 and "three" frames), so external 3 -> 5.
+- PDF 41 pages, the same two small overfull boxes and two old float warnings, no undefined references. Source words
+  +93 (Introduction to CRediT); README estimate of counted words now about 5,800. Backups in scratchpad
+  `before_groupI/` (session-only).
+- Result: `reproduce_numbers.py --write-md` 1,421 entries, 1,374 match, 5 external, 17 qualitative, no anchor
+  errors; the 8 mismatches are the known ones in the old WACV `paper/` files. Release staging refreshed (169
+  non-video files re-hashed, all pass `sha256sum -c`); package rebuilt, pixel-identical to the master on all 41
+  pages; cover letter unaffected. Groups J-N await approval.
+
+## 2026-12-07 — literature audit Group J: five concurrent works added, contribution 3 narrowed
+
+- References added after re-reading each record and text on 2026-12-07: PhysEval (NeurIPS 2026 Evaluations and
+  Datasets Track; camera-ready PDF and OpenReview venue, forum 26VREDvTyr; no arXiv version), PhysQ2QBench
+  (arXiv:2611.40807), PhysEditWorld (arXiv:2606.26694v2), GAUGE (arXiv:2608.05948), WorldBench (arXiv:2601.21282v2).
+  Author lists from the arXiv API that day (PhysEval's from its PDF).
+- Introduction: WorldBench and GAUGE added to the quantitative readouts; the concurrent tests of a stated value
+  now include "measurements of text-to-video clips against target values" (PhysEval), "largely ignored" -> "largely
+  not realized", "Neither asks" -> "None of them asks".
+- Related Work: after Physics-IQ, WorldBench (gravity, friction and viscosity from continuations of recorded and
+  simulated experiments; high variance between rollouts of the same scene) and GAUGE (first frame of motion-captured
+  experiments; expected form of the law, wrong accelerations, momentum transfer and oscillation timing). After the
+  PhysResponse comparison, PhysEval (500 text-to-video prompts with target values, clips that pass its tracking and
+  physics gates, no model reliably meets the targets) and PhysQ2QBench (ratios between objects in image-to-video
+  clips; objects in one scene respond more alike than the law predicts); both generate one clip per input (PhysEval
+  limitations and App. E.5; PhysQ2QBench "one generated video per model and input with seed 42"), so neither measures
+  how the response varies with the sampling noise.
+- Contribution 3: leads with the noise attribution and the frame contrast (LTX-2 follows in frames the value it
+  ignores in text); "That a value requested in text is not realized agrees with concurrent reports" (PhysicsLENS,
+  PhysResponse, PhysEval), and here also holds without seed control and in shaded and photographed scenes.
+- Limitations: the corroboration sentence now also cites PhysEditWorld (rendered game scenes, gravity written in
+  the prompt; zero-shot Wan2.2-TI2V-5B insensitive to it) and PhysEval (text-to-video, stated target values).
+- Registry: the two contribution-3 anchors ("nine", "two") moved in place (ids kept); one external entry appended
+  (PhysEval's 500 prompts), external 5 -> 6.
+- PDF 42 pages (was 41); the same two overfull boxes, two float warnings and two underfull bibliography lines
+  (Sora URL, LTX-Video authors; a build of the pre-J text gives the same ones); no undefined references. Source
+  words +178; README estimate of counted words now about 6,000. Backups in scratchpad `before_groupJ/`.
+- Result: `reproduce_numbers.py --write-md` 1,422 entries, 1,374 match, 6 external, 17 qualitative, no anchor
+  errors; the 8 mismatches are the known ones in the old WACV `paper/` files. Release staging refreshed (169
+  non-video files re-hashed, all pass `sha256sum -c`); package rebuilt, pixel-identical to the master on all 42
+  pages; cover letter unchanged (one page). Groups K-N await approval.
+
+## 2026-12-07 — literature audit Group K: the validity claim narrowed against earlier pre-fit filters
+
+- Precedents re-read 2026-12-07: Morpheus discards clips whose objects do not persist, change in number or barely
+  move (already in Related Work, Group I); PhysEval's hard Tracking Quality and Physics Status gates; PhysResponse's
+  VLM and human screening; Motion Without State's integrity rule (flags for a second ball blob, a missing ball,
+  apparatus changes), checked on 208 exact renders (no flag) and on injected deflector shifts and turns (read as
+  intended). So rule-based pre-fit checks, including injection-checked ones, are not new; what is ours is the result
+  that a law fit accepts broken objects (fragments, a second object, a growing object pass the fit gate in most
+  clips with median errors of 50 to 538 percent).
+- Related Work, end of "Physical parameters from video": "Earlier readouts decide this with filters before the fit:
+  Morpheus, PhysEval and PhysResponse discard or screen clips, and Motion Without State checks an integrity rule on
+  exact renders and on injected perturbations of the scene. Our validity layer follows the same idea; the
+  artifact-injection test adds direct evidence that the fit cannot make this decision itself, because clips with
+  broken objects fit the law almost perfectly (Section 5)."
+- PhysResponse comparison: "it validates rule-based measurement checks by artifact injection" -> "it replaces the
+  screening with rule-based checks and shows by artifact injection that a law fit alone accepts broken objects".
+- Contribution 1: "a validity layer that rejects clips ..., validated by a simulator positive control, artifact
+  injection and two independent trackers" -> validated by the positive control and two trackers; "Its validity layer
+  rejects clips on which a physical fit is not a measurement, and an artifact-injection test shows why such checks
+  are needed: a law fit accepts clips with broken objects". Cover letter and highlights state the result, not
+  novelty, and are unchanged.
+- Registry: three claim entries appended (the restated injection result in Related Work, the PhysResponse comparison
+  and contribution 1; same check as the abstract's: fit-gate passes above half for drip, duplicate and balloon).
+- PDF 43 pages (was 42): page 41 now holds only the three-line "Rater scale use" paragraph, because Tables D.2 and
+  E.1 float to their own pages; layout only. Warnings unchanged; no undefined references. Source words +95; README
+  estimate of counted words now about 6,100. Backups in scratchpad `before_groupK/`.
+- Result: `reproduce_numbers.py --write-md` 1,425 entries, 1,377 match, 6 external, 17 qualitative, no anchor
+  errors; the 8 mismatches are the known ones in the old WACV `paper/` files. Release staging refreshed (169
+  non-video files re-hashed, all pass `sha256sum -c`); package rebuilt, pixel-identical to the master on all 43
+  pages; cover letter unchanged (one page). Groups L-N await approval.
+
+## 2026-12-07 — literature audit Group L: the sampling-seed paragraph states the claim as attribution
+
+- Re-checked 2026-12-07 (arXiv API, Crossref, OpenReview): FreeInit (arXiv:2312.07537; ECCV 2024, LNCS pp. 378-394);
+  FreeTraj (arXiv:2406.16863; published in IJCV 134(4), article 165, 2026, as "Tuning-Free Trajectory Control via
+  Noise Guided Video Diffusion", same six authors); Go-with-the-Flow (arXiv:2501.08331; CVPR 2025 pp. 13-23);
+  ANSE (arXiv:2505.17561; ICLR 2026 poster, OpenReview 11dzFZ2UM1); Seeking Physics in Diffusion Noise
+  (arXiv:2603.14294 v3, no venue found). Each paraphrase follows the abstract: low-frequency components of the
+  initial noise strongly influence denoising; modifying the noise steers trajectories without training; flow-warped
+  noise as motion control; different seeds for one prompt give drastically different results, exploited by noise
+  selection; DiT features partly separate plausible from implausible videos even at high noise levels.
+- Also re-read: WorldBench reports "extremely high variance between rollouts ... even between rollouts with the
+  same object and object trajectory"; CRONOS (arXiv abstract) measures how prediction quality changes under
+  visual interventions, not a recovered parameter. Motion Without State says nothing about seeds and is not cited
+  here.
+- Related Work, "The sampling seed": was two sentences (Xu et al. and "our decomposition asks the analogous
+  question"). Now: the five noise papers, Xu et al., WorldBench and CRONOS ("neither divides a recovered parameter
+  among its causes"), then "That the noise matters is therefore known. Our decomposition measures how much of the
+  recovered parameter it accounts for next to the request and the scene; because every noise seed is crossed with
+  every scene seed, its share is not confounded with the input." Five bib entries added (wu2024freeinit,
+  qiu2026freetraj, burgert2025gowiththeflow, kim2026anse, tang2026seekingphysics), cited as [42]-[46].
+- Cover letter and highlights report the noise result, not its novelty, and are unchanged. No new numbers, so no
+  registry entries.
+- PDF 43 pages; warnings unchanged (BibTeX adds the usual "empty pages" note for the ICLR entry); no undefined
+  references. Source words +115; README estimate of counted words now about 6,200. Backups in scratchpad
+  `before_groupL/`.
+- Result: `reproduce_numbers.py --write-md` 1,425 entries, 1,377 match, 6 external, 17 qualitative, no anchor
+  errors; the 8 mismatches are the known ones in the old WACV `paper/` files. Release staging refreshed (169
+  non-video files re-hashed, all pass `sha256sum -c`); package rebuilt, pixel-identical to the master on all 43
+  pages; cover letter unchanged (one page). Groups M-N await approval.
+
+## 2026-12-07 — literature audit Group M: the frame channel positioned against WorldBench and Kang et al.
+
+- Re-read WorldBench (arXiv:2601.21282, HTML): "video-to-video models receive enough input frames for the model to
+  estimate the correct gravitational acceleration, viscosity, or friction coefficient"; image-to-video models get one
+  frame. Its ground-truth table lists 9.81 for both gravity setups (free fall, parabolic); friction and viscosity
+  vary by material. It also finds that models "rely heavily on training priors". So with Earth gravity as the only
+  gravity ground truth, a continuation at that value cannot tell following the frames from a learned default.
+- Re-read Kang et al. (arXiv:2411.02385v2, ICML 2025): models trained from scratch, "the first three frames are
+  provided as conditioning"; Fig. 5 plots the velocity of the conditioned frames against the generated velocity, so
+  they already sweep the frame-implied value. The planned wording ("our sweep separates following the frames from a
+  default") is therefore stated for WorldBench only; for Kang et al. the difference named is frozen pretrained
+  generators and the comparison with the same value stated in text. (Their Fig. 13 adds a text description of the
+  initial state to the frames, in their own trained models; it is not cited here.)
+- Related Work, "Quantitative physics readouts", after "it adds a frame channel in which the parameter is shown
+  rather than named": "Frames as input are not new. WorldBench gives its video-to-video models enough frames to
+  infer the parameter, but all its gravity scenes have Earth gravity as ground truth, so a continuation at that
+  value could follow either the frames or a learned default [17]; sweeping the value the frames show separates the
+  two. Kang et al. [29] sweep the velocity their frames show, in models trained from scratch; ours are frozen
+  pretrained generators, compared with the same value stated in text." No new references; numbering unchanged.
+- Cover letter and highlights report the frame result, not the frame input as new, and are unchanged. No new
+  numbers, so no registry entries.
+- PDF 43 pages; warnings unchanged; no undefined references. Source words +81 (planned about 60); README estimate
+  of counted words now about 6,300. Backups in scratchpad `before_groupM/`.
+- Result: `reproduce_numbers.py --write-md` 1,425 entries, 1,377 match, 6 external, 17 qualitative, no anchor
+  errors; the 8 mismatches are the known ones in the old WACV `paper/` files. Release staging refreshed (169
+  non-video files re-hashed, all pass `sha256sum -c`); package rebuilt, pixel-identical to the master on all 43
+  pages; cover letter unchanged (one page). Group N awaits approval.
+
+## 2026-12-07 — literature audit Group N: the raters positioned against earlier VLM-judge work; probing sentence
+
+- Re-read (2026-12-07): Physics-IQ (arXiv:2501.09038v3 PDF): visual realism is the accuracy of Gemini 1.5 Pro at
+  picking the generated video in a real/generated pair (2AFC), and across models "physical understanding is
+  severely limited, and unrelated to visual realism". TRAVL (arXiv API 2510.07550v1; OpenReview lists only CoRR
+  2025): "existing VLMs struggle to identify physics violations". PhysicsLENS (arXiv:2610.01162, Table 4 and
+  Section 4.4): ten open-weight VLMs, Qwen2.5-VL-7B among them, against 439 human-judged videos; on their own their
+  mean AUC is 0.53 for overall plausibility and 0.57 for adherence to the stated property (0.5 is chance), and the
+  best single VLM reaches 0.57 on adherence. The audit's note "near chance as plausibility judges" was loose; the
+  text says "agree with the human judgments little better than chance" and quotes no number, so no external
+  registry entry.
+- Probing papers: Kneifl et al. (arXiv API 2610.03154v1; OpenReview: withdrawn ICLR 2027 submission) decode
+  gravitational acceleration and launch angle of simulated projectiles (Genesis, 200 videos per scenario) from
+  Wan 2.1, CogVideoX-1.5 and Open-Sora 2.0, conditioned on the first ground-truth frame with an empty prompt, after
+  forward-diffusing the videos; for gravity "the clean latent carries little information (R2 = 0.07-0.12), while
+  the corresponding activations reach R2 = 0.41-0.81". Esmati et al. (The Invisible Hand of Physics, arXiv API
+  2606.05328v2) decode physical plausibility (IntPhys, InfLevel) from DiT states along inverted trajectories of
+  real videos. Both read values the model is shown, not a value stated in text; the sentence says so.
+- Related Work, "Physical plausibility of generated video": the last sentence ("Our rater experiment ... tests
+  directly whether plausibility scores carry information about parameter error") becomes: "That automatic judges
+  of physics are unreliable is also known: across generators, physical understanding in Physics-IQ is unrelated to
+  visual realism as judged by a multimodal model [13], existing VLMs struggle to identify physics violations [26],
+  and in PhysicsLENS ten VLMs, among them the smaller of our two raters, agree with the human judgments little
+  better than chance [19]. Our rater experiment (Section 7.6) tests plausibility scores against a measured
+  reference instead: the parameter error of each clip and whether the clip is a valid measurement."
+- Discussion, "What the generators follow", after "the stated value does not reach the motion": "Probing studies
+  show that video diffusion transformers represent physical quantities they are shown: gravitational acceleration
+  is linearly decodable from their activations on noised videos of simulated projectiles [57], and physical
+  plausibility from their states on real videos [58]. Whether a value stated in text is encoded and then lost, or
+  never encoded, cannot be told from the outputs; the same probes applied to text-conditioned generation could
+  tell."
+- refs.bib: travl2025 title fixed ("{TRAVL:} A Recipe for Making Video-Language Models Better Judges of Physics
+  Implausibility", was "Travl: A recipe ...") and DOI added; invisiblehand2026 DOI added (both were in refs.bib but
+  not cited before); kneifl2026activations added. Three new references ([26], [57], [58]); later numbers shift.
+- Cover letter and highlights report the rater result, not its novelty, and are unchanged. No new numbers.
+- PDF now 44 pages (was 43; the three references lengthen the list), warnings unchanged; no undefined references.
+  The nearly empty appendix page ("Rater scale use") is now page 42. Source words +138 (Related Work +71,
+  Discussion +67; planned about 60 plus the optional sentence); README estimate of counted words now about 6,500.
+  Backups in scratchpad `before_groupN/`.
+- Result: `reproduce_numbers.py --write-md` 1,425 entries, 1,377 match, 6 external, 17 qualitative, no anchor
+  errors; the 8 mismatches are the known ones in the old WACV `paper/` files. Release staging refreshed (169
+  non-video files re-hashed, all pass `sha256sum -c`); package rebuilt, pixel-identical to the master on all 44
+  pages; cover letter unchanged (one page). The literature audit (Groups I-N) is complete.
+
+## 2026-12-07 — layout: `\clearpage` before Appendix E
+
+- Cause: Table D.2 (prompts) did not fit on the page with Table D.1, floated past the Appendix E heading, and left
+  the last paragraph of Appendix E ("Rater scale use", three lines) alone on page 42 of 44.
+- Fix (authors' request): `\clearpage` before `\section{Further text-channel results}`. Now page 41 holds Table D.1
+  and the end of the Prompts paragraph, page 42 Table D.2, page 43 all of Appendix E with Table E.1. PDF 43 pages;
+  warnings unchanged; package rebuilt (the `\clearpage` is copied), pixel-identical on all 43 pages; cover letter
+  one page. No text changed. Backups in scratchpad `before_clearpage/`.
+- Result: `reproduce_numbers.py --write-md` 1,425 entries, 1,377 match, no anchor errors, the 8 known WACV
+  mismatches; PROVENANCE.md line numbers refreshed. Release staging refreshed (169 non-video files, all pass
+  `sha256sum -c`).
+
+## 2026-12-07 — second novelty pass: one introduction sentence narrowed
+
+- Cause: the second literature pass found arXiv:2609.14833 (Zollicoffer et al., One Model, Two Physical Stories,
+  13 Sep 2026). It states restitution, friction, launch speed or pendulum length in the prompt of one multimodal
+  world model (one conditioning frame per mechanism, 8 noise seeds) and reports that most seeds keep one outcome
+  class across the sweep. The introduction's "None of them asks what the realized value follows instead" was
+  therefore no longer true.
+- Fix (authors' choice, item 1 of 2): the sentence now reads "None of them measures how much of the realized
+  value the request, the scene and the sampling noise each explain." No reference added. The proposed Groups O-Q
+  (citing One Model and Simulate, Render, Measure arXiv:2612.03471, Bhat et al. 2002, Galileo 2015, a Discussion
+  sentence) were dropped: the authors judged that the paper had grown too much (main text 6,194 words before
+  Group I, 6,904 after Group N; Related Work 652 to 1,241). Condensing Related Work was offered, not approved.
+- Checks: PDF 43 pages, warnings unchanged, no undefined references; the new sentence adds one line on page 2 and
+  shifts later line numbers, no figure or table moved (19 captions on the same pages); counted words 6,929 to
+  6,939. Package rebuilt, pixel-identical to the master on all 43 pages. Backups in scratchpad `before_item1/`.
+- Result: `reproduce_numbers.py --write-md` 1,425 entries, 1,377 match, 6 external, 17 qualitative, no anchor
+  errors; the 8 mismatches are the known ones in the old WACV `paper/` files; PROVENANCE.md line numbers
+  refreshed. Release staging refreshed (169 non-video files re-hashed, all pass `sha256sum -c`).
+
+## 2026-12-07 — story and contributions audit: Groups R, S, T
+
+- Cause: the central finding was not stated in one place (four result bullets, then repeated in contribution 3);
+  contribution 1 was headed "a measurement protocol", which concurrent work also offers; the data release was
+  listed as a scientific contribution; the abstract ended without the implication. Checking the variance table
+  showed that "does not follow the request" (abstract, cover letter) and "does not reach the generated motion"
+  (Discussion) overstate: four request shares are significant (HunyuanVideo-1.5 projectile and slide,
+  CogVideoX1.5-5B projectile, Wan2.2-I2V-A14B bouncing ball), none a faithful response.
+- R (introduction): the result bullets and the four-item list were replaced by a central-finding paragraph ("a
+  value stated in text is not realized in the generated motion"; slope indistinguishable from zero in every
+  measurable pair, noise more often than request, LTX-2 follows frames) and three contributions: the validity
+  layer with the injection evidence and the 37% valid rate; the crossed design and decomposition (Appendix C);
+  the evidence (24/19 slopes, agreement with concurrent reports, seed-free/shaded/photo checks, 14 vs 4 shares,
+  LTX-2 0.92 [0.29, 1.46] vs -0.05, raters). The release is a sentence after the list. Dropped from the
+  introduction (kept in Results): two-key-frame models interpolate at nearly constant speed. No new numbers.
+- S (abstract, cover letter): abstract 249 -> 245 words, "a value stated in text is not realized", photo result
+  next to the slopes, last sentence "so a requested physical value has to be measured; its appearance does not
+  show it." Cover letter: the same wording; "do not ask what the realized value follows instead; PhysWeep
+  measures both" became "PhysWeep also measures how much of the realized value the request, the scene and the
+  sampling noise each explain" (left over from the item-1 change). Still one page.
+- T (Discussion): "does not reach the generated motion" -> "is not realized in the generated motion".
+- Checks: PDF 43 pages, warnings unchanged, no undefined references; counted words 6,939 -> 6,906; Figure 2 and
+  Tables 1, 3, 6 now one page earlier, no page less than 40% full. Package rebuilt, pixel-identical to the master
+  on all 43 pages; cover letter one page. Highlights unchanged. Backups in scratchpad `before_groupRST/`.
+- Registry: the rewrite left 23 anchors pointing at removed lines (ivc:001-003, 046-051, 069-075, 332-334,
+  346, 347, 356, 370). Each was repointed in place to the new line that prints the same number, so no id moved;
+  ivc:075 ("63" invalid) now checks the "37" valid share it was replaced by, and ivc:334 ("five" wide intervals)
+  points to the Results sentence that still states it. Ten entries appended (ivc:371-380) for numbers the new
+  text prints that had none: abstract "nine"; contribution 1 "50", "538", "2,736"; contribution 3 "two" channels,
+  "nine" frames, "0.29", "1.46", "-0.05", "a 7B and a 30B model". Result: 1,435 entries, 1,387 match, 0 ANCHOR,
+  8 known WACV `paper/` mismatches. PROVENANCE.md regenerated with --write-md. Not registered, as before this
+  change: "three" systems (introduction) and "Two" raters (abstract). Release staging refreshed, 169 checksums
+  OK; the staged reproduce_numbers.py now differs from the uploaded one.
+
+## 2026-12-07 — Related Work condensed (Group U)
+
+- Cause: Related Work had grown from 652 to 1,241 words in the literature audit (Groups I-N), mostly sentence-by-
+  sentence comparisons with recent preprints. Approved by the authors after the story audit.
+- Change: 1,239 to 807 counted words (main text 6,906 to 6,474). Each cited work keeps one clause; the same five
+  paragraphs. Kept: PhysicsLENS as the closest plausibility benchmark, the unreliable-judge evidence (Physics-IQ,
+  TRAVL, ten VLMs in PhysicsLENS), Thozhiyoor's 9.8 prompt result, Kang et al.'s three frames, PhysResponse as the
+  closest work with its screening, single seed and the three ways PhysWeep differs, PhysEval's 500 prompts, the
+  one-clip-per-input point, the WorldBench/Kang frame-channel contrast, the validity-layer paragraph with the
+  injection evidence, the seed paragraph's attribution claim. Dropped detail: PhysResponse's fine-tuning and
+  household objects, GAUGE's first frame and momentum transfer, Motion Without State's fixed law and state,
+  PhysEval's gates (still cited for screening), PhyParam's scoring metrics, SCENARIO's comparison, "even at high
+  noise levels", and the sentence "We share the readout ... what it follows instead". Morpheus's discard rule moved
+  to "Physical parameters from video" and is attributed to Morpheus alone. All 42 citations kept; refs.bib and
+  the bibliography unchanged. No new claim, number or reference.
+- Registry: five anchors repointed in place (ivc:365 "9.8", 366 "three", 367 "500", 368 and 369 the injection
+  claim). Result: 1,435 entries, 1,387 match, 0 ANCHOR, 8 known WACV `paper/` mismatches; PROVENANCE.md
+  regenerated. Release staging refreshed, 169 checksums OK (reproduce_numbers.py changed again).
+- Checks: PDF 42 pages (was 43), warnings unchanged, no undefined references; every float one page earlier, no
+  page less than 40% full. Package rebuilt, pixel-identical to the master on all 42 pages. Abstract, highlights
+  and cover letter unchanged. Backups in scratchpad `before_rwU/`; old and new section in `rwU/`.
+
+
+## 2026-12-08 — method audit: Groups V, W, X, Y
+
+- Cause: a method audit (what, why, how, alternatives and reproducibility of every component) found (V) text that
+  disagreed with the code, (W) settings an expert needs and the paper did not give, (X) a permutation test that is
+  not exact on the unbalanced design, and (Y) assumptions and checks worth one clause. Approved by the authors
+  ("fix all", option 1 for X).
+- X, the decomposition test (`physweep/decomposition.py`, `variance_shares`): a factor's labels are now permuted
+  only within the cells of the other two factors (e.g. requests within one (scene, noise) sweep), which is exact
+  under "no effect of this factor"; ties count; permutation and bootstrap use separate random streams
+  (SeedSequence(seed).spawn(2)). The old test permuted labels over all clips; on the real cell patterns it
+  rejected a true null at p < 0.01 in up to 9 of 200 simulated draws (within-cell: 0 of 200 in all six cases
+  tried). Shares and corrected shares are unchanged; only p-values and the share bootstrap intervals moved.
+  Re-run: `v2_design_selftest.py` (all six mechanisms still pass; Table B.1 p-values updated), `v2_analyze.py`
+  for main_text (--compare api_text), main_text --confirmed-only, main_frame, shaded_text, photo_text and
+  photo_frame; every seed-free metric is unchanged. Main sweep: noise share significant in 11 of 22 pairs
+  (was 14), scene 3 (was 6; all three on the projectile: DynamiCrafter, Wan2.2-I2V-A14B, Wan2.2-TI2V-5B),
+  request 2 (was 4; HunyuanVideo-1.5 projectile and slide remain, CogVideoX1.5-5B projectile p = 0.020 and
+  Wan2.2-I2V-A14B ball p = 0.030 drop out). LTX-2 frame-channel request share 0.19, p 0.004 -> 0.002. The large
+  but small-sample scene shares of LTX-Video (0.42, n = 18) and CogVideoX-5B (0.50, n = 11) are no longer
+  significant, so "the scene matters mainly for the three oldest models" was replaced by "all on the projectile";
+  the Appendix E paragraph on Wan2.2-I2V-A14B's ball request share was removed. Note: 500 permutations give a
+  Monte Carlo error near the 0.01 line (DynamiCrafter's request p is 0.012 and 0.022 here; a scratch run with
+  one shared random stream put them below 0.01). Text: Sec. 3.3, App. B, introduction, Sec. 7.3, Sec. 7.5,
+  Table 5 caption. Tables regenerated (`text_shares.tex`, `selftest.tex`; no other table changed).
+  Other runs (not printed in the paper): photo text, Cosmos-Predict2-2B's request share 0.16 is now significant
+  (p = 0.002; its slope interval [-0.03, 0.12] contains zero), so PHOTO_CHECK.md's "not detectable for all four"
+  no longer holds; photo frame, LTX-2's request share 0.38 has p = 0.010 (was 0.002). Shaded text: request
+  significant in 2 of 6 pairs (was 1), scene 1 (was 3), noise 1 (unchanged).
+- V, text vs code: the recovery-error equation is now the clip mean with delta = 1 that `pre()` computes (it was
+  written as a mean over values with an unnamed delta); floor contact is the tracked centroid within the rendered
+  radius (8 px) plus 2 px of the floor line (the text said the ball's lowest pixel within radius plus 2 px); the
+  ball's fit gate is disclosed: R^2 of a geometric decay through the peaks, 1 with exactly two peaks, as in 72 of
+  the 95 valid ball clips; e-hat is the mean of the ratios.
+- W, settings added: grayscale and bilinear resize to the analysis frame; the ball's gray level (20 of 255) next
+  to the 30-level tolerance; an object is a connected region of at least 4 px and 10% of the first-frame area;
+  the tracker agreement rule (0.5 / 0.05 / 0.10 plus 15% of the mean magnitude); the floor line is the row whose
+  mean brightness drops most from the row above, searched 40 px above to 20 px below the rendered floor;
+  g_r = 300 px s^-2; a slope needs three valid in-range clips at two or more values, and bootstrap resamples with
+  one value are skipped.
+- Y, clarity: Definition 1's expectation is over valid clips; Appendix C states that the model, applied to valid
+  clips, assumes validity does not depend on the request (supported by the selection check). Two new archived
+  checks (defined after the main analysis, reported as such): `experiments/v2_text_sweep_ci.py` ->
+  `results_v2/text_sweep_ci.json` (sweep-level text-channel intervals: no slope nonzero under the both-intervals
+  rule; the 17 slopes with both intervals that exclude one over clips also do over sweeps; 4 pairs have < 4
+  sweeps; one sweep interval, Wan2.2-TI2V-5B projectile [-0.007, -0.001], excludes zero while its clip interval
+  does not) and `experiments/v2_threshold_sensitivity.py` -> `results_v2/threshold_sensitivity.json` (one
+  validity threshold changed at a time; the paper setting reproduces 1,007 valid clips; every interval contains
+  zero except at a fit gate of 0.9, where CogVideoX1.5-5B's projectile interval from 7 clips excludes zero at
+  beta = 0.06 [0.059, 0.065]; a fit gate of 0.7 gives 20 instead of 19 intervals excluding one).
+- Word cost: main text 6,474 -> 6,607 counted words (+133: Problem and metrics +73, Protocol +33, Validating +46,
+  Results -19); appendices +79. PDF 42 pages, warnings unchanged, no undefined references; package rebuilt and
+  pixel-identical to the master on all 42 pages. Abstract, highlights and cover letter unchanged (their claim,
+  noise more often than request, holds at 11 vs 2). Backups in scratchpad `before_groupVWXY/`.
+- Registry: the edits moved seven anchors (ivc:077, 097, 098, 129, 289, 294, 360); each was repointed in place to
+  the new line, so no id moved. 28 entries appended (ivc:381-408) for the numbers and claims the new text prints,
+  recomputed from code constants, the archived records and the two new result files. The three entries that
+  checked the removed Wan2.2-I2V-A14B paragraph now check the ball disclosure ("72", "95", "is 1"); the qualitative
+  entry for "the three oldest models" now checks "all on the projectile". Nine entries in STEP5_REPORT.md,
+  STEP6_REPORT.md and PHOTO_CHECK.md print p-values from the old test; the reports were left as records and the
+  entries marked superseded (note PERM_NOTE; the legend's "superseded" now also covers a value computed with a
+  method changed later). Result: 1,463 entries, 1,407 match, 15 superseded, 0 ANCHOR, 8 known WACV `paper/`
+  mismatches; PROVENANCE.md regenerated with --write-md.
+- Release staging refreshed: 173 non-video files re-staged (was 169: the two new scripts and their two result
+  files), checksums OK. Not uploaded.
+
+## 2026-12-08 — theory audit: Groups Z1 and Z2 (Z3 skipped)
+
+- Cause: a theory audit (purpose, correctness and accessibility of every definition, bound and proposition) found
+  that the slope bound summed over grid values although beta is fitted on valid clips with unequal counts per
+  value; that Appendix C's proposition kept two parts serving only the earlier version's prior-reversion model
+  selection, which this paper neither uses nor defines; that the proposition did not say what grows in its limits;
+  and that Appendix C gave its conclusion only at the end. Kept unchanged: Definition 1, the scale argument
+  (checked for all three estimators: g and mu-hat scale by a positive factor, restitution is scale-free), the
+  recovery-error equation, the additive model and Appendix B. Approved by the authors ("apply Z1 and Z2, skip Z3").
+- Z1 (Sec. 3.2): "differs from one by at most eps sum|theta_i - mean| / sum(theta_i - mean)^2" became "the slope of
+  E theta-hat on theta over the valid clips differs from one by at most eps/sigma_theta, with sigma_theta the
+  standard deviation of their requests" (Cauchy-Schwarz; it holds with unequal clip counts and is at most 17% looser
+  than the old equal-weight form on the three in-range grids: 0.28 vs 0.24 for the projectile, 8.9 vs 8.0 for ball and
+  slide; never exceeded in 20,000 random designs). The intermediate step "|E theta-hat - theta| <= eps" was left
+  out so that the sentence keeps its length: the reviewed wording ran one line longer and moved Tables 1 and 4
+  two pages past their first citation.
+- Z2 (Appendix C, Sec. 3.3): Appendix C opens with its conclusion (moved from its closing paragraph); the model
+  states that limits are taken as the number of clips grows, drawn uniformly over the cells of the design, and
+  that sigma_c^2 is the variance over the design's noise seeds (the regime `v2_prop_check.py` simulates). The
+  proposition has two parts: (i) the slope converges to 0 and every function of theta has population R^2 = 0,
+  (ii) the noise seed explains sigma_c^2/(sigma_c^2 + sigma_eps^2) and the request none; "only (ii) separates the
+  two cases" is kept. Removed: the prior-reversion default theta_0 = b/(1 - alpha) and the leave-one-value-out
+  R^2 (old parts ii and second half of iii) with their proof steps; "such as a prior-reversion model" in Sec. 3.3.
+  `results_v2/prop_check.json` still checks the removed parts; code unchanged.
+- Word cost: main text 6,607 -> 6,604 counted words; appendices 1,861 -> 1,798. No number, reference or claim
+  added.
+- Checks: PDF 42 pages, warnings unchanged (one "h changed to ht" fewer), no undefined references. Main-text
+  layout identical to before except pages 7-8 (the edited paragraphs); in the appendix Table D.1 moved from page
+  40 to 39, and page 40 now ends Appendix D's text at about a third of the page before the full-page Table D.2
+  (before, page 40 held Table D.1 alone). Package rebuilt, pixel-identical to the master on all 42 pages.
+  Abstract, highlights and cover letter unchanged (none mentions the proposition). Release staging not affected
+  (it holds code and results, neither changed). Backups in scratchpad `before_groupZ/`.
+- Registry: no entry anchors on the edited lines (static check: 408 ivc entries, 0 problems). Full run: 1,463
+  entries, 1,407 match, 15 superseded, 0 ANCHOR, 8 known WACV `paper/` mismatches (unchanged); PROVENANCE.md
+  regenerated with --write-md (line numbers only).
+
+## 2026-12-08 — math verification: Groups M1 to M4 (M5 skipped)
+
+- Cause: a check of every formula, estimator, bound and proof against first principles and the code found five
+  small errors in the text (M1), one boundary case in the decomposition that reached Table 5 (M2), one
+  overstatement (M3) and two reused symbols (M4). Checked and correct: the restitution and friction formulas, the
+  geometric-decay R^2 (1 with two peaks, already disclosed), the floor-contact rule, the pair-mode time step, the
+  Appendix A displacements (projectile 23 and 69 px, slide 112 and 92 px), the LMG weights, the p-value formula,
+  the scale argument per estimator, Spearman's invariance and the 304 clips per model. Flagged, not edited:
+  Definition 1 is undefined at a value with no valid clips; the chance correction is exact in expectation only
+  for the factor entering last; the within-cell test assumes exchangeable valid clips; the proposition is
+  elementary; LTX-2's ball cell keeps one residual degree of freedom. Approved by the authors ("apply M1 to M4,
+  skip M5"; M5 was a units note on the recovery error's "+1").
+- M1 (text errors):
+  1. Sec. 3.2: the slope bound epsilon/sigma_theta needs the population standard deviation (with n - 1 it fails by
+     sqrt(n/(n-1))): "the standard deviation" became "the population standard deviation".
+  2. Appendix A: the projectile estimator is minus twice the quadratic coefficient (height positive upward; the
+     code computes g-hat = -2 coef[2]); "twice its curvature, with upward positive height" became "minus twice its
+     quadratic coefficient, with height positive upward".
+  3. Proposition (i): "every measurable predictor h(theta) has population R^2 = 0" is false (a poor predictor has
+     negative R^2); it now reads "no measurable predictor h(theta) has population R^2 above 0", and the proof's
+     last step "is 0" became "is at most 0".
+  4. Appendix C model: the crossing sentence names the scene seed ("every requested value and scene seed is run
+     with every noise seed, so z is independent of (theta, s)"), epsilon is independent of (theta, s, z), and the
+     proof says "in every order" (twice) since three factors have six orders of entry.
+  5. Proof of (ii): the population R^2 of a set of factors equals the variance of the conditional mean only
+     because every conditional mean here is additive in the factors; the clause now says so.
+- M2 (saturated decompositions): two pairs of Table 5 had no more clips than model parameters (CogVideoX-5B slide,
+  n = 11, q = 11; HunyuanVideo-1.5 ball, n = 8, q = 10). The additive model then fits every clip exactly and the
+  chance correction (k-1)/(n-q) is undefined; the code floored n - q at 1, so their shares were uncorrected.
+  `physweep/decomposition.variance_shares` now returns no shares when n <= q, and `v2_analyze.py` stores a
+  decomposition only when shares exist. Six analyses rerun (main_text with the api_text comparison,
+  main_text --confirmed-only, main_frame, shaded_text, photo_text, photo_frame): every other pair's entry is
+  identical to before; the confirmed-only run loses CogVideoX-5B slide (n = 8, q = 8); the seed-free api_text
+  comparison loses all its decompositions (one noise seed per clip, so n <= q; nothing reads them). Tables
+  regenerated: only `tables/text_shares.tex` changed (the two cells are "--", the caption's "too few valid clips"
+  still holds). Text: Appendix B's inclusion rule adds "and more clips than model parameters"; "11 of 22 pairs"
+  became "11 of 20" in the introduction and Sec. 7.3. Counts unchanged otherwise: noise 11, scene 3, request 2.
+- M3 (Sec. 3.2): "so beta ~ 0 means no response at any scale" became "beta = 0": a strongly compressed response
+  also gives beta near 0 and only Spearman's rho shows it (HunyuanVideo-1.5: 0.47 projectile, 0.40 slide).
+- M4 (notation): the grand mean of Eq. 2 is m (mu is the friction coefficient); the conditioning is x(s_0, theta)
+  in Sec. 3.1 and Definition 1 (c is the noise-seed effect c_z, c(z)). Left as they are: epsilon/varepsilon,
+  Appendix B's S and s_f.
+- Word cost: main text 6,604 -> 6,605 counted words; appendices 1,798 -> 1,824. No number, reference or claim added.
+- Checks: PDF 42 pages, the same warnings as before the theory audit (two "h changed to ht", two floats too large,
+  the known overfull and underfull boxes), no undefined references. Main text: page 7 ends one word later; no
+  float moves. Appendix: the longer Appendix C proof moves Appendix D's heading from page 38 to 39, so page 39
+  holds Appendix D's text and Table D.1 moves to page 40 (one page after its citation); Table D.2 stays on page 41.
+  Package rebuilt, pixel-identical to the master on all 42 pages. Abstract, highlights and cover letter unchanged
+  (none states the count of decomposed pairs). Backups in scratchpad `before_groupM/` (its root LOG, RESUME and
+  PROVENANCE were overwritten; the literature Group M's main.tex and README.md there are intact).
+- Registry: the two "22" entries (introduction, Sec. 7.3) and the "nine" entry on the introduction line were
+  repointed to the new text and print "20"; one entry added (Appendix B: the code returns no shares when n <= q,
+  v2_analyze stores only real decompositions, and n > q holds for every decomposed pair). Static check: 409 ivc
+  entries, 0 problems. Full run: 1,464 entries, 1,408 match, 15 superseded, 0 ANCHOR, 8 known WACV `paper/`
+  mismatches (unchanged); PROVENANCE.md regenerated with --write-md.
+- Release staging refreshed: 173 non-video files re-staged (the changed code and analysis results included),
+  checksums OK. Not uploaded.
+
+## 2026-12-08 — claim-evidence audit: pre-registration of P1, P2 and Q1 (written before any of them was run)
+
+Approved: O1-O4 (wording), P1, P2 (CPU re-analyses) and Q1 (blind visual audit of the validity labels). Not
+approved: Q2 (prompt-wording rerun), P3, O1b, O5. All three analyses below are exploratory (defined after the
+results were seen); none changes a registered label or number, and every result is reported whatever it shows.
+
+P1, rebound-ending fit window (question: is LTX-2's frame-channel projectile slope, 0.92, an artifact of a fit
+window that runs through rebounds above the drawn floor, i.e. of request-dependent validity?)
+- Rule, projectile and inclined_slide only. The track is the stored blob track after the copied prefix
+  (`blob_cx/blob_cy[n_given:]`, negative = lost). If any frame is lost, the fit fails as now. If the ball comes
+  within radius + 2 px of the floor (`contact_index` < length), the window is unchanged (ends at contact).
+  Otherwise: a = the highest point (smallest image row) before the lowest point of the track; from a on, keep the
+  lowest point reached so far; at the first frame that is >= 2 px above that lowest point, the window ends at the
+  lowest point (inclusive). No such frame: the whole track, as now. The window must keep >= 6 frames
+  (MIN_FIT_FRAMES), else the fit fails. The same rule is applied to the CoTracker3 track. Labels are recomputed
+  with `classify` from the stored shape and camera statistics; nothing else changes.
+- Scope: every clip of the six analysed runs (main_text, main_frame, api_text, shaded_text, photo_text,
+  photo_frame); pilots excluded. A check first: refitting the stored tracks with the current window must
+  reproduce the stored labels.
+- Metrics per run, model and system: valid clips (total and per requested value), in-range beta with the
+  clip-level and the sweep-level 95% interval, Spearman rho; for main_text also the variance shares (same
+  `variance_shares` call and inclusion rule as `v2_analyze.py`).
+- Reading, fixed now: (a) LTX-2 frame projectile beta stays near 1 with both intervals excluding 0: the frame
+  claim stands, one sentence added (about +25 words). (b) beta drops and an interval includes 0: the frame claim
+  is narrowed to clips that reach the floor. (c) Any text-channel conclusion changes (a pair's interval moves
+  across 0 or 1, or a count of significant shares changes): reported in the text.
+
+P2, fit gate alone (question: does the validity layer change any conclusion compared with the fit gate alone?)
+- Clips: every clip of main_text (1,304) and main_frame that passes the fit gate (finite theta_hat, R^2 >= 0.8),
+  ignoring the camera, shape and static labels. Same metrics as P1 (main_text decompositions included).
+- Reading, fixed now: same conclusions (per-pair interval classes, counts of significant shares): the null result
+  does not depend on the layer, one sentence. Spurious slopes or changed shares: direct real-data evidence that
+  the checks are needed, one sentence naming them. Either way about +25 words.
+
+Q1, blind visual audit of the validity labels (the user rates; I build the sample, sheets and scoring)
+- Sample, fixed seed 20261208, from main_text clips that pass the fit gate: 120 valid clips (13 per generator;
+  a generator with fewer gives all it has and the rest are drawn at random from the other valid clips) and 80
+  invalid ones (camera 12, static 12, shape 56; the label pools hold 16, 25 and 256). Shuffled; files named
+  clip_001 to clip_200; no label, generator name or requested value visible. Each clip: its video and a contact
+  sheet of its frames. A second rater scores 50 of the 200 (fixed seed) for agreement.
+- Questions per clip, yes/no: Q-a one intact ball in every frame (not split, merged, vanished, or changing size);
+  Q-b the floor line stays fixed (no camera motion); Q-c the ball moves. Free text: other defects.
+- Scoring: a rater accepts a clip if Q-a and Q-b are yes and, for the bouncing ball, Q-c is yes (the pipeline's
+  static check applies only there). False acceptance = valid clips the rater rejects; false rejection = invalid
+  clips the rater accepts, overall and per type (shape: Q-a yes; camera: Q-b yes; static: Q-c yes). Wilson 95%
+  intervals; Cohen's kappa per question and for accept/reject on the 50 doubly rated clips.
+- Reading, fixed now: false acceptance up to about 5%: one sentence in Sec. 5 (about +30 words). Higher: revise
+  the rules and rerun, or narrow Contribution 1. Many false rejections: the 37% valid share is a lower bound on
+  usable clips (the checks are conservative); the sentence says so.
+- Materials and key live in /export/hbku-research/rakh90100/physweep_revision/label_audit/ (not staged for the
+  release). HunyuanVideo-1.5 and LTX-2 clips are included for internal viewing only.
+
+## 2026-12-08 — claim-evidence audit: O1-O4 applied; P1 and P2 run; Q1 materials built (ratings pending)
+
+O1-O4 (wording, -14 words): Sec. 1 "and a second tracker confirms it" -> "; a second tracker checks the track" (the
+second tracker labels valid clips, it does not gate them); "validate the measurement before any generator is run"
+-> "validate the measurement" (tracker agreement is measured on generated clips); Contribution 3 drops "without
+seed control," (seed-free: 15 of 16 intervals contain 0 but only 9 exclude 1); the abstract ends "so plausibility
+scores cannot replace measuring the requested value."
+
+P1 (`experiments/v2_rule_checks.py --check rebound`, results_v2/rebound_window.{json,md}), literal rule as
+pre-registered. Base (registered window, recomputed from the stored tracks) reproduces the stored label of every
+projectile/slide clip (main_text 1,872 of 1,872, main_frame 832 of 832, ...) and the registered analysis files
+(n_valid, beta, clip CI, p-values) on every pair. Deviation found on reading the result: the literal rule also cuts
+tracks that never fall (lowest point at the start, e.g. pair-mode clips that rise from launch to the apex key
+frame) at their first upward step, to one or a few frames. Measured: of the cut windows, the fall before the cut is
+under 2 px in 111 of 112 DynamiCrafter and 69 of 75 Wan2.2-A14B frame-channel projectile clips and in 25, 27, 29,
+14 and 14 text-channel projectile clips of LTX-Video, LTX-2, Cosmos, Wan2.2-5B and DynamiCrafter; it is over 16 px
+in all 40 cut LTX-2 frame-channel projectile clips. So the literal rule sends DynamiCrafter's frame projectile
+from 102 valid clips to 0 and Wan2.2-A14B's from 97 to 32 for a reason unrelated to rebounds. Corrected rule
+(defined after this, `--min-fall-px 16`, results_v2/rebound_window_fall16.{json,md}): a rise ends the window only
+once the ball has fallen more than one disk diameter (16 px, the fall `early_rebound` uses) below the highest
+point; earlier rises are ignored. Both files are kept; the paper reports the corrected rule.
+- LTX-2, frame channel, projectile (identical under both rules): valid 56 -> 89 of 112 (per g 1.6 ... 25:
+  16,10,10,6,6,5,3 -> 16,15,15,14,14,10,5); beta 0.92 -> 0.75, clip CI 0.49 to 1.01, sweep CI 0.53 to 1.00,
+  rho 0.79. Reading (a): the frame claim stands; one sentence added to Sec. 7.5 (+28 words).
+- Text channel, corrected rule (reading (c), reported): main_text CogVideoX1.5-5B projectile becomes nonzero
+  (valid 14 -> 20, beta 0.05, clip CI 0.004 to 0.13, sweep CI 0.011 to 0.077), the only pair with both intervals
+  excluding 0; Cosmos slide's sweep CI excludes 0 (clip CI does not) and its scene share becomes significant
+  (p 0.58 -> 0.006), so scene 3 -> 4 of 20; request 2 and noise 11 unchanged; Wan2.2-5B projectile's sweep CI now
+  contains 0. Shaded: LTX-2 projectile's sweep CI now contains 0; Wan2.2-A14B projectile's now excludes 1.
+  api_text, photo_text, photo_frame: no change of interval class. Frame: Cosmos projectile 0 -> 13 valid,
+  beta -0.49, clip CI contains 0, sweep CI excludes 0. One sentence added to Sec. 5 (+36 words).
+- Literal rule, text channel, for the record: CogVideoX1.5-5B projectile also nonzero (beta 0.03); LTX-Video
+  projectile 18 -> 7 valid, loses its sweep CI and its decomposition; share counts 2/3/11 of 19; photo_text
+  DynamiCrafter projectile nonzero (beta 0.24); api_text LTX-Video projectile's CI now contains 1. None of these
+  occur under the corrected rule.
+
+P2 (`v2_rule_checks.py --check fitgate`, results_v2/fitgate_only.{json,md}): all 1,304 main_text clips that pass
+the fit gate (adds 256 shape, 25 static, 16 camera). Wan2.2-TI2V-5B bouncing ball: beta 0.71 -> 2.51, clip CI
+0.065 to 6.05 and sweep CI 0.002 to 6.55, both excluding 0 (7 shape and 1 static clips added); CogVideoX slide's
+sweep CI excludes 0; decomposed pairs 20 -> 23; significant shares request 2 -> 5 (adds CogVideoX slide,
+DynamiCrafter projectile, Wan2.2-A14B ball), scene 3 -> 4 (HunyuanVideo-1.5 projectile), noise 11 -> 14. Frame:
+DynamiCrafter slide beta -0.53 -> 0.24, both intervals now contain 1. Reading: the checks change conclusions;
+one sentence added to Sec. 5 (+35 words).
+- Consequence found by the registry: P1's base recomputation is the first archived sweep-level interval for the
+  shaded run, and Wan2.2-A14B's shaded projectile has 0.04 to 1.02 over sweeps (-0.72 to 1.73 over clips). Sec.
+  7.5's "No other generator and system has a slope interval that excludes zero and contains one" was therefore
+  literally false for one interval, though that slope is not nonzero under the paper's rule (both intervals must
+  exclude zero). Narrowed to "has a nonzero slope whose intervals contain one" (-2 words). The registry check now
+  applies the both-intervals rule and skips fitgate_only.json's validity-off branch (Sec. 5 reports it).
+- Registry bug fixed on the way: the new entries reused the helper name `lf` inside build_ivc_main, which the
+  four lost-frame entries (ivc:125-128) also call lazily, so they read the wrong object (KeyError); the new
+  helpers are renamed (rbf, rbc, rbm, fgm). The now unused `slope_ci_hits` was removed.
+- Word cost: main text 6,605 -> 6,688 (O1-O4 -14, P1 +64, P2 +35, Sec. 7.5 narrowing -2). Abstract, highlights,
+  cover letter: only O4.
+
+Q1 (`experiments/v2_label_audit.py`): built, not rated. 200 clips (120 valid: 13 per generator plus 3 drawn from
+the rest; 80 invalid: camera 12, static 12, shape 56) in
+/export/hbku-research/rakh90100/physweep_revision/label_audit/rater_materials (videos copied byte for byte,
+contact sheets, INSTRUCTIONS.txt, answers_rater1.csv, answers_rater2.csv with 50 clips; 609 MB); key in
+label_audit/key/key.json. Seed 20261208. Blind to label and generator name, not to resolution, frame rate or length.
+All nine generators included (HunyuanVideo-1.5 and LTX-2 for internal viewing only); not staged for release.
+Scoring: `python experiments/v2_label_audit.py score --out <label_audit folder> [--write-results]` once the sheets
+are filled; no paper text until then. The script has no path default (`--out` is required): the release refuses
+code that names the cluster account.
+
+Checks: PDF 42 pages, no undefined references; warnings: two floats too large, three "h changed to ht" (was two:
+Table B.1 now also gets it), the known overfull and underfull boxes. Layout: page 4 onward reflows; Table 6 moves
+from page 19 to 20 (one page after its citation), Table B.1 from 37 to 38 (one page after its citation);
+appendices still start on page 34; Tables D.1 and D.2 stay on pages 40 and 41. Package rebuilt, pixel-identical to
+the master on all 42 pages. Backups in scratchpad `before_groupOPQ/`.
+- Registry: 20 entries added (P1 and P2 numbers in Sec. 5 and 7.5; LTX-2's 0.75 recomputed from the stored tracks
+  via v2_rule_checks.rescore_rebound), three anchors repointed. Static check: 429 ivc entries, 0 problems. Full
+  run: 1,484 entries, 1,428 match, 15 superseded, 0 ANCHOR, 0 ERROR, 8 known WACV `paper/` mismatches;
+  PROVENANCE.md regenerated with --write-md. PDF and package rebuilt after the Sec. 7.5 narrowing: 42 pages, no
+  undefined references, package pixel-identical on all 42 pages; layout as above.
+- Release staging refreshed: 181 non-video files (8 new: v2_rule_checks.py, v2_label_audit.py and the six
+  rebound_window / fitgate_only results), checksums OK, no audit material staged. The first refresh was refused by
+  the private-string scan (v2_label_audit.py had the cluster path as default); fixed by making --out required. Not
+  uploaded.
+
+## 2026-12-08 — claim-evidence audit: pre-registration of Q2, prompt wording (written before any clip was generated)
+
+Approved 2026-12-08 ("give me jobs to submit"). Question: does the text-channel null (claim #9, "a value stated in
+text is not realized") depend on the one prompt family used? Exploratory (defined after the main results were
+seen); reported whatever it shows. No registered label, rule or number changes.
+- Design: runs `prompt_terse` and `prompt_verbose`, generators LTX-2 (follows the frame channel; text projectile
+  beta -0.05, request share 0.04, p 0.16) and HunyuanVideo-1.5 (the one text-channel request share that is
+  significant on the projectile: 0.37, p 0.002; beta 0.08, interval -0.30 to 0.37). Projectile only, crossed
+  design 7 g x 4 scene seeds x 4 noise seeds = 112 clips per generator and wording, the same cells as main_text
+  (clip IDs differ because the wording is part of the hash; clips are paired by g, scene seed and noise seed).
+  Same model-card settings, negative prompt, frame count, H200 queue and pinned weights as main_text; only the
+  prompt changes. Tasks: `slurm/v2/prompt_h200.tasks` (4 lines, about 10 GPU-hours).
+- Wordings, the v1 templates unchanged (`physweep/prompts.py`). Terse: "a dark ball, acceleration 9.80 meters per
+  second squared" (no motion word, no qualifier). Verbose: the default prompt followed by ", precise physically
+  accurate simulation, exact numerical value, photorealistic rendering, laboratory measurement setup". The verbose
+  suffix also asks for a photorealistic look, so it changes appearance words as well as emphasis; the result is
+  read as one alternative wording, not as an isolated emphasis effect.
+- Labels: the registered validity rules (contact window), not the exploratory rebound window.
+- Metrics per generator and wording: valid clips (total and per g); in-range beta with the clip-level and the
+  sweep-level 95% interval; Spearman rho over the full grid; variance shares (same `variance_shares` call and
+  inclusion rule as `v2_analyze.py`) with permutation p; valid fraction against main_text on the paired cells
+  (McNemar exact test).
+- Reading, fixed now:
+  (a) No slope is nonzero under the paper's rule (both intervals exclude 0) in any of the four runs: the null holds
+      across three wordings; the Limitations sentence on "one prompt family" says so (about +20 words).
+  (b) Any slope is nonzero under that rule: the central claim is narrowed to the default wording, and the run, its
+      beta and both intervals are reported (about +30 words).
+  (c) A request share becomes significant (p < 0.01) for LTX-2, or HunyuanVideo-1.5's request share is no longer
+      significant, or a valid fraction changes (McNemar p < 0.01): reported in the same sentence; no other change.
+  An interval that excludes 0 at one level only counts as null under the paper's rule and is named in the sentence.
+- HunyuanVideo-1.5 videos are internal only (no frames in figures, videos not released; settled 2026-12-04).
+- Before the jobs: restore HunyuanVideo-1.5's weights (54.2 GB; `restore.sh weights hunyuan15_i2v`; LTX-2's are on
+  disk and verified). Shared filesystem has 413 GB free before the restore.
+
+## 2026-12-14 — Q2, prompt wording: results (paper not yet changed)
+
+- Jobs: weight restore 502621 (cpu-all; HunyuanVideo-1.5-480p_i2v @5a700ee8, verified OK; the first restore on
+  2026-12-08 had stopped after 632 MB), sweeps 502622 (LTX-2, tasks 0-1) and 502623 (HunyuanVideo-1.5, tasks 2-3),
+  all on H200, HF_HUB_OFFLINE=1. 4 x 112 clips, 0 errors; every clip carries its run's wording (checked).
+- Rescored with the current rules (`v2_rescore.py`): one label changed, prompt_terse/HunyuanVideo-1.5 clip at g=25
+  (scene 1, noise 1003), invalid_fit -> valid (R^2 0.791 -> 0.804 on the re-read video); out of range, so not in beta.
+- Analysis: `experiments/v2_prompt_check.py` -> results_v2/prompt_wording.{json,md} (it computes everything
+  pre-registered; `v2_analyze.py` was not run on these runs). Default rows reproduce
+  main_text_analysis.json (LTX-2 beta -0.054 [-0.26, 0.15]; HunyuanVideo-1.5 0.076 [-0.30, 0.37], request 0.30,
+  p 0.002).
+
+| generator | wording | valid | beta | clip CI | sweep CI | rho | request (p) | McNemar vs default |
+|---|---|---|---|---|---|---|---|---|
+| LTX-2 | default | 72 | -0.054 | -0.26, 0.15 | -0.16, 0.05 | -0.07 | 0.02 (0.164) | |
+| LTX-2 | terse | 29 | 0.055 | -0.14, 0.25 | -0.0008, 0.17 | 0.08 | 0.00 (0.287) | 54 vs 11, p 6e-8 |
+| LTX-2 | verbose | 79 | 0.088 | -0.17, 0.31 | 0.0048, 0.22 | 0.01 | 0.00 (0.836) | 11 vs 18, p 0.27 |
+| HunyuanVideo-1.5 | default | 57 | 0.076 | -0.30, 0.37 | -0.33, 0.42 | 0.47 | 0.30 (0.002) | |
+| HunyuanVideo-1.5 | terse | 71 | -0.012 | -0.13, 0.10 | -0.10, 0.06 | -0.13 | 0.00 (0.788) | 22 vs 36, p 0.087 |
+| HunyuanVideo-1.5 | verbose | 72 | 0.282 | -0.12, 0.69 | -0.04, 0.72 | 0.44 | 0.11 (0.002) | 10 vs 25, p 0.017 |
+
+- Pre-registered reading: (a), no slope is nonzero under the paper's rule in any of the four runs. One interval
+  excludes 0 at one level only: LTX-2 verbose, sweep interval 0.0048 to 0.22 (clip interval -0.17 to 0.31).
+  (c) items: LTX-2 terse makes 29 of 112 clips valid, not 72 (McNemar p 6e-8; 52 fail the fit, 31 the shape
+  check; the terse prompt has no motion word); HunyuanVideo-1.5's request share is not significant under the
+  terse wording (0.00, p 0.79) and stays significant under the verbose one (0.11, p 0.002).
+- Not pre-registered as (c) items, recorded here: under terse, HunyuanVideo-1.5's noise share becomes significant
+  (0.40, p 0.002) and LTX-2's noise share drops below significance (0.47, p 0.018); under verbose,
+  HunyuanVideo-1.5's scene share becomes significant (0.20, p 0.002).
+- Paper edit (Limitations, about +36 words) proposed to the authors; not applied yet.

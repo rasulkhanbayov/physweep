@@ -1,0 +1,11 @@
+# Q2 prompt-wording rerun (claim-evidence audit; rules pre-registered in LOG.md on 2026-12-08), H200 queue.
+# Projectile only: 7 g x 4 scene seeds x 4 noise seeds = 112 clips per model and wording, the same cells as
+# main_text with only the prompt changed (physweep/prompts.py: terse_prompt, verbose_prompt).
+# Per-clip generation time in main_text: LTX-2 ~20 s (~1 h per line with loading), HunyuanVideo-1.5 ~117 s
+# (~4 h per line). About 10 GPU-hours in all.
+# HunyuanVideo-1.5 weights must be restored first: bash REVISION/restore.sh weights hunyuan15_i2v
+# Submit: sbatch --array=0-3 20_sweep_h200.sh "$PWD/prompt_h200.tasks"
+prompt_terse    ltx2            crossed  4       0     1    --prompt-variant terse --systems projectile
+prompt_verbose  ltx2            crossed  4       0     1    --prompt-variant verbose --systems projectile
+prompt_terse    hunyuan15_i2v   crossed  4       0     1    --prompt-variant terse --systems projectile
+prompt_verbose  hunyuan15_i2v   crossed  4       0     1    --prompt-variant verbose --systems projectile

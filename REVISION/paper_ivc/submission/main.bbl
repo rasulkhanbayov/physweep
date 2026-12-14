@@ -106,6 +106,21 @@ V.~V. Thozhiyoor, S.~Tripathi, V.~B. Radhakrishnan, A.~Bhattad, Objects in
   the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)
   Findings, 2026, pp. 3830--3839.
 
+\bibitem{upadhyay2026worldbench}
+R.~Upadhyay, H.~Zhang, J.~Solomon, A.~Agrawal, Y.~Ba, A.~Wong, C.~M. de~Melo,
+  A.~Kadambi, {WorldBench:} benchmarking physical understanding of world models
+  by isolating physics concepts, arXiv preprint arXiv:2601.21282 (2026).
+\newblock \href {https://doi.org/10.48550/arXiv.2601.21282}
+  {\path{doi:10.48550/arXiv.2601.21282}}.
+
+\bibitem{wang2026gauge}
+S.~Wang, Y.~Feng, X.~Jiang, S.~Tian, N.~Yan, X.~Shen, C.~Lyu, H.~Wang, Y.~Zhou,
+  H.~Wang, J.~Pang, Y.~Xiang, X.~Gao, C.~Shen, W.~Zhang, {GAUGE:} a
+  measurement-grounded benchmark for physical fidelity in simulation engines
+  and video world models, arXiv preprint arXiv:2608.05948 (2026).
+\newblock \href {https://doi.org/10.48550/arXiv.2608.05948}
+  {\path{doi:10.48550/arXiv.2608.05948}}.
+
 \bibitem{milkey2026physicslens}
 I.~Milkey, S.~Sagar, A.~Taparia, X.~Liu, J.~Wen, R.~Senanayake, {PhysicsLENS:}
   diagnosing physical property blindness in video generation models, arXiv
@@ -120,6 +135,14 @@ Y.~Li, S.~Zhang, H.~Tian, B.~Rao, W.~Li, Y.~Hou, Z.~Wang, Z.~Wang, L.~Lin,
   arXiv:2611.24419 (2026).
 \newblock \href {https://doi.org/10.48550/arXiv.2611.24419}
   {\path{doi:10.48550/arXiv.2611.24419}}.
+
+\bibitem{zeng2026physeval}
+H.~Zeng, S.~Wu, Y.~Zhou, Y.~Li, H.~Duan, Y.~Zhu, X.~Min, G.~Zhai,
+  \href{https://openreview.net/forum?id=26VREDvTyr}{{PhysEval:} quantifying the
+  gap between video generation and world physical laws}, in: Advances in Neural
+  Information Processing Systems (NeurIPS), Evaluations and Datasets Track,
+  2026.
+\newline\urlprefix\url{https://openreview.net/forum?id=26VREDvTyr}
 
 \bibitem{khanbayov2026physweepdata}
 R.~Khanbayov, H.~Kurban, {PhysWeep}: do image-to-video generators realize a
@@ -144,10 +167,17 @@ J.~Yuan, F.~Pizzati, F.~Pinto, L.~Kunze, I.~Laptev, P.~Newman, P.~Torr,
   video diffusion models via likelihood preference, in: International
   Conference on Learning Representations, Vol. 2026, 2026, pp. 129700--129722.
 
+\bibitem{travl2025}
+S.~Motamed, M.~Chen, L.~Van~Gool, I.~Laina, {TRAVL:} a recipe for making
+  video-language models better judges of physics implausibility, arXiv preprint
+  arXiv:2510.07550 (2025).
+\newblock \href {https://doi.org/10.48550/arXiv.2510.07550}
+  {\path{doi:10.48550/arXiv.2510.07550}}.
+
 \bibitem{thozhiyoor2026principia}
 V.~V. Thozhiyoor, S.~Tripathi, V.~B. Radhakrishnan, A.~Bhattad, Principia:
-  Relational physics tests for video models, arXiv preprint arXiv:2609.04200
-  (2026).
+  Relational physics tests for video models, arXiv preprint arXiv:2609.04200,
+  accepted to NeurIPS 2026 (2026).
 \newblock \href {https://doi.org/10.48550/arXiv.2609.04200}
   {\path{doi:10.48550/arXiv.2609.04200}}.
 
@@ -158,16 +188,19 @@ W.~Li, J.~Wu, Y.~Song, X.~Lin, X.~Chen, Motion without state: Probing dynamical
 \newblock \href {https://doi.org/10.48550/arXiv.2610.05135}
   {\path{doi:10.48550/arXiv.2610.05135}}.
 
-\bibitem{begiristain2026cronos}
-L.~Begiristain, O.~Dünkel, A.~Kortylewski, {CRONOS}: Benchmarking
-  counterfactual physical consistency in video models (2026).
-\newblock \href {http://arxiv.org/abs/2605.23699} {\path{arXiv:2605.23699}}.
-
 \bibitem{kang2025howfar}
 B.~Kang, Y.~Yue, R.~Lu, Z.~Lin, Y.~Zhao, K.~Wang, G.~Huang, J.~Feng, How far is
   video generation from world model: A physical law perspective, in:
   Proceedings of the 42nd International Conference on Machine Learning (ICML),
   Vol. 267 of Proceedings of Machine Learning Research, 2025, pp. 28991--29017.
+
+\bibitem{cui2026physq2qbench}
+Y.~Cui, B.~Zeng, W.~Wu, H.~Du, B.~Yu, T.~Geng, C.~Wang, Y.~Zhang, S.~Han,
+  {PhysQ2QBench:} trustworthy evaluation of physical consistency in video
+  generation from qualitative to quantitative, arXiv preprint arXiv:2611.40807
+  (2026).
+\newblock \href {https://doi.org/10.48550/arXiv.2611.40807}
+  {\path{doi:10.48550/arXiv.2611.40807}}.
 
 \bibitem{li2023pacnerf}
 X.~Li, Y.-L. Qiao, P.~Y. Chen, K.~M. Jatavallabhula, M.~Lin, C.~Jiang, C.~Gan,
@@ -237,10 +270,51 @@ C.~Yue, Y.~Chen, S.~Fan, Y.~Han, W.~Zhang, C.~Luo, Z.~Chen, {SCENARIO:}
 \newblock \href {https://doi.org/10.48550/arXiv.2611.39719}
   {\path{doi:10.48550/arXiv.2611.39719}}.
 
+\bibitem{wu2024freeinit}
+T.~Wu, C.~Si, Y.~Jiang, Z.~Huang, Z.~Liu, {FreeInit}: Bridging initialization
+  gap in video diffusion models, in: Computer Vision -- ECCV 2024, Lecture
+  Notes in Computer Science, Springer, 2024, pp. 378--394.
+\newblock \href {https://doi.org/10.1007/978-3-031-72646-0_22}
+  {\path{doi:10.1007/978-3-031-72646-0_22}}.
+
+\bibitem{qiu2026freetraj}
+H.~Qiu, Z.~Chen, Z.~Wang, Y.~He, M.~Xia, Z.~Liu, {FreeTraj:} tuning-free
+  trajectory control via noise guided video diffusion, International Journal of
+  Computer Vision 134~(4) (2026) 165.
+\newblock \href {https://doi.org/10.1007/s11263-026-02732-3}
+  {\path{doi:10.1007/s11263-026-02732-3}}.
+
+\bibitem{burgert2025gowiththeflow}
+R.~Burgert, Y.~Xu, W.~Xian, O.~Pilarski, P.~Clausen, M.~He, L.~Ma, Y.~Deng,
+  L.~Li, M.~Mousavi, M.~Ryoo, P.~Debevec, N.~Yu, {Go-with-the-Flow:}
+  motion-controllable video diffusion models using real-time warped noise, in:
+  Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern
+  Recognition (CVPR), 2025, pp. 13--23.
+\newblock \href {https://doi.org/10.1109/CVPR52734.2025.00011}
+  {\path{doi:10.1109/CVPR52734.2025.00011}}.
+
+\bibitem{kim2026anse}
+K.~Kim, S.~Kim, \href{https://openreview.net/forum?id=11dzFZ2UM1}{Model already
+  knows the best noise: {Bayesian} active noise selection via attention in
+  video diffusion model}, in: International Conference on Learning
+  Representations (ICLR), 2026.
+\newline\urlprefix\url{https://openreview.net/forum?id=11dzFZ2UM1}
+
+\bibitem{tang2026seekingphysics}
+C.~Tang, L.~Zhong, F.~Ding, Seeking physics in diffusion noise, arXiv preprint
+  arXiv:2603.14294 (2026).
+\newblock \href {https://doi.org/10.48550/arXiv.2603.14294}
+  {\path{doi:10.48550/arXiv.2603.14294}}.
+
 \bibitem{xu2025goodseed}
 K.~Xu, L.~Zhang, J.~Shi, Good seed makes a good crop: Discovering secret seeds
   in text-to-image diffusion models, in: Proceedings of the Winter Conference
   on Applications of Computer Vision (WACV), 2025, pp. 3024--3034.
+
+\bibitem{begiristain2026cronos}
+L.~Begiristain, O.~Dünkel, A.~Kortylewski, {CRONOS}: Benchmarking
+  counterfactual physical consistency in video models (2026).
+\newblock \href {http://arxiv.org/abs/2605.23699} {\path{arXiv:2605.23699}}.
 
 \bibitem{hacohen2024ltxvideo}
 Y.~HaCohen, N.~Chiprut, B.~Brazowski, D.~Shalem, D.~Moshe, E.~Richardson,
@@ -303,5 +377,27 @@ S.~Bai, K.~Chen, X.~Liu, J.~Wang, W.~Ge, S.~Song, K.~Dang, P.~Wang, S.~Wang,
 S.~Bai, Y.~Cai, R.~Chen, K.~Chen, X.~Chen, Z.~Cheng, L.~Deng, W.~Ding, C.~Gao,
   C.~Ge, et~al., {Qwen3-VL} technical report (2025).
 \newblock \href {http://arxiv.org/abs/2511.21631} {\path{arXiv:2511.21631}}.
+
+\bibitem{kneifl2026activations}
+J.~Kneifl, J.~Skalski, B.~Twardowski, K.~Deja, Does physics live in the
+  activations? {Localizing} physical quantities in video diffusion models,
+  arXiv preprint arXiv:2610.03154 (2026).
+\newblock \href {https://doi.org/10.48550/arXiv.2610.03154}
+  {\path{doi:10.48550/arXiv.2610.03154}}.
+
+\bibitem{invisiblehand2026}
+P.~Esmati, S.~Nath, K.~Hofmann, D.~Nowrouzezahrai, S.~E. Kahou, M.~Mirmehdi,
+  The invisible hand of physics: When video diffusion models know more than
+  they show, arXiv preprint arXiv:2606.05328 (2026).
+\newblock \href {https://doi.org/10.48550/arXiv.2606.05328}
+  {\path{doi:10.48550/arXiv.2606.05328}}.
+
+\bibitem{hu2026physeditworld}
+B.~Hu, Y.~Ma, J.~Huang, Z.~Zhang, H.~Wu, R.~Zhang, Y.~Li, Z.~Wang, Y.~Zhang,
+  C.-M. Tseng, H.~Li, S.~Qian, J.~Zhou, K.~Zhang, X.~Liang, J.~Jia, X.~Li,
+  {PhysEditWorld:} a large-scale dataset toward physics-editable world models,
+  arXiv preprint arXiv:2606.26694 (2026).
+\newblock \href {https://doi.org/10.48550/arXiv.2606.26694}
+  {\path{doi:10.48550/arXiv.2606.26694}}.
 
 \end{thebibliography}

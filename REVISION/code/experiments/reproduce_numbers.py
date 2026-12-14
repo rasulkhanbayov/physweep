@@ -20,7 +20,8 @@ Point at a restored copy with --v1 --v2 --runs --logs-v1 --logs-v2.
 Status per number
   match        recomputed value rounds to the printed value
   MISMATCH     it does not (the paper or report is wrong, or the data drifted)
-  superseded   an earlier table in a report that a later table in the same report replaces
+  superseded   an earlier table in a report that a later table in the same report replaces, or a value
+               computed with a method changed later (the note says which)
   qualitative  a wording claim: the underlying values are shown, no pass/fail
   unarchived   comes from a source never saved as data (the note says which)
   external     quoted from another paper
@@ -388,6 +389,26 @@ def n_sig(factor, confirmed=False, alpha=0.01):
     return sum(v["p_value"][factor] < alpha for v in d.values()), len(d)
 
 
+def ball_valid():
+    """Valid bouncing-ball clips of the main text-channel sweep (the analysis' rule: label valid, theta_hat set)."""
+    return [x for m in run_models("main_text") for x in valid(recs("main_text", m), system="bouncing_ball")
+            if x.get("theta_hat") is not None]
+
+
+def ball_npeaks(cy):
+    """Number of bounce peaks, found exactly as physweep/fits.fit_theta does for the bouncing ball."""
+    h = float(np.max(cy)) - np.asarray(cy, float)
+    n, rising, last = 0, False, h[0]
+    for v in h[1:]:
+        if rising and v < last:
+            n += 1
+            rising = False
+        elif v > last:
+            rising = True
+        last = v
+    return n
+
+
 def median_by_theta(run, model, system):
     v = valid(recs(run, model), system=system)
     by = collections.defaultdict(list)
@@ -582,6 +603,8 @@ def add(doc, anchor, printed, fn, src, how, kind="num", note="", tol=None, id=No
 
 
 MAIN, APPX = "paper/main.tex", "paper/appendix.tex"
+PERM_NOTE = ("superseded: computed with the earlier unrestricted permutation test; since 2026-12-08 the "
+             "decomposition permutes each factor within the cells of the other two (LOG.md, method audit V-Y)")
 S = {i: f"results_v2/STEP{i}_REPORT.md" for i in range(1, 7)}
 NAME = {"ltx": "LTX-Video", "cogvideox": "CogVideoX", "dynamicrafter": "DynamiCrafter"}
 SYS = {"projectile": "projectile", "bouncing_ball": "bouncing ball", "inclined_slide": "inclined slide"}
@@ -1338,14 +1361,14 @@ def build_steps():
                                            ("   scene share in 6/22 (5/21), mostly the older models", "scene", "6/22", "5/21"),
                                            ("request share in only 4/22", "request", "4/22", None)]:
         add(D5, anchor, p_main, (lambda f=factor: "{}/{}".format(*n_sig(f))),
-            "main_text_analysis.json:results.*.decomposition.p_value", "count p < 0.01", kind="str")
+            "main_text_analysis.json:results.*.decomposition.p_value", "count p < 0.01", kind="str", note=PERM_NOTE)
         if p_conf:
             add(D5, anchor, p_conf, (lambda f=factor: "{}/{}".format(*n_sig(f, True))),
-                "main_text_confirmed_analysis.json", "same, confirmed-only", kind="str")
+                "main_text_confirmed_analysis.json", "same, confirmed-only", kind="str", note=PERM_NOTE)
     add(D5, "request share in only 4/22 (the same 4 in both", "the same 4",
         lambda: {k for k, v in dec_pairs().items() if v["p_value"]["request"] < 0.01}
         == {k for k, v in dec_pairs(True).items() if v["p_value"]["request"] < 0.01}, "both analyses", "set equality",
-        kind="claim")
+        kind="claim", note=PERM_NOTE)
     hm = lambda: median_by_theta("main_text", "hunyuan15_i2v", "projectile")
     add(D5, "3. **HunyuanVideo-1.5 partly responds to the request:** median ĝ 1.1 for the", "1.1", lambda: hm()[1.6],
         "runs/main_text/hunyuan15_i2v, valid projectile clips", "median theta_hat at g = 1.6")
@@ -1816,7 +1839,8 @@ def build_frame_reports():
     a = "same model ignores g in the text channel. Request share of θ̂ variance 0.19 (p = 0.004)."
     add(D6, a, "0.19", lambda: frame_an()["ltx2/projectile"]["decomposition"]["corrected"]["request"], AJ,
         "chance-corrected request share")
-    add(D6, a, "0.004", lambda: frame_an()["ltx2/projectile"]["decomposition"]["p_value"]["request"], AJ, "permutation p")
+    add(D6, a, "0.004", lambda: frame_an()["ltx2/projectile"]["decomposition"]["p_value"]["request"], AJ, "permutation p",
+        note=PERM_NOTE)
     vc = lambda th: len(valid(recs("main_frame", "ltx2"), system="projectile", theta=th))
     a = "2. **Valid rate falls with g for LTX-2** (16/16 clips at g = 1.6; 3–6/16 at g ≥ 9.8)."
     add(D6, a, "16/16", lambda: f"{vc(1.6)}/{sum(x['system'] == 'projectile' and x['theta'] == 1.6 for x in recs('main_frame', 'ltx2'))}",
@@ -2020,7 +2044,8 @@ def write_md(results, path):
            "Data roots used for this run: " + ", ".join(f"`{k}` = `{v}`" for k, v in DATA.items()
                                                        if k in ("v1", "v2", "runs", "logs_v1", "logs_v2", "prov")), "",
            "Status: `match` recomputed value rounds to the printed one; `MISMATCH` it does not; `superseded` an",
-           "earlier table that a later table in the same report replaces; `qualitative` a wording claim, values",
+           "earlier table that a later table in the same report replaces, or a value computed with a method changed",
+           "later (the note says which); `qualitative` a wording claim, values",
            "shown; `unarchived` never saved as data; `external` quoted from another paper; `missing` input absent.", ""]
     bad = [e for e in REG if by[e.id]["status"] in ("MISMATCH", "ERROR", "ANCHOR", "missing")]
     out += ["## Problems found", ""]
@@ -2507,7 +2532,7 @@ def build_photo_results():
     add(D, a, "0.16", lambda: max(shares(m)["corrected"]["request"] for m in PHOTO_MODELS.values()), PTS,
         "max corrected request share")
     add(D, a, "p ≥ 0.16", lambda: min(shares(m)["p_value"]["request"] for m in PHOTO_MODELS.values()) >= 0.16, PTS,
-        "min permutation p (request)", kind="claim")
+        "min permutation p (request)", kind="claim", note=PERM_NOTE)
     add(D, a, "0.12", lambda: min(shares(m)["corrected"]["scene"] for m in PHOTO_MODELS.values()), PTS,
         "min corrected scene share")
     add(D, a, "0.38", lambda: max(shares(m)["corrected"]["scene"] for m in PHOTO_MODELS.values()), PTS,
@@ -2521,7 +2546,8 @@ def build_photo_results():
     a = "(38/112 valid; request share 0.38, p = 0.002). The frame-channel finding holds on photo scenes. The estimate is"
     add(D, a, "38", lambda: PF()["n_valid"], PFS, "n_valid", kind="int")
     add(D, a, "0.38", lambda: PF()["decomposition"]["corrected"]["request"], PFS, "corrected request share")
-    add(D, a, "0.002", lambda: PF()["decomposition"]["p_value"]["request"], PFS, "permutation p (request)")
+    add(D, a, "0.002", lambda: PF()["decomposition"]["p_value"]["request"], PFS, "permutation p (request)",
+        note=PERM_NOTE)
     a = "above the structured 0.92 and the sweep interval's lower end is close to 0, so the photo run confirms the"
     add(D, a, "0.92", lambda: frame_an()["ltx2/projectile"]["beta_in"], "results_v2/main_frame_analysis.json",
         "ltx2/projectile beta_in")
@@ -2574,14 +2600,14 @@ def build_ivc_photo():
     readable = lambda: [m for m in PHOTO_MODELS.values() if PT(m)["n_valid"] >= 0.25 * PT(m)["n_clips"]]
     null_holds = lambda: len(readable()) == 3 and all(
         ci[0] < 0 < ci[1] for m in readable() for ci in (PT(m)["beta_in_ci"], SW(f"photo_text/{m}")["sweep_ci"]))
-    add(D, "In projectile scenes rebuilt from photographed rooms, the intervals still contain zero.",
+    add(D, "projectile scenes rebuilt from photographed rooms. The recovered value follows the sampling noise more often",
         "still contain zero (every readable generator)", null_holds, f"{PTS}; {SWS}",
         "generators with >= 25% valid clips: clip and sweep CIs contain 0", kind="claim")
-    add(D, "when the projectile scene is rebuilt from photographed walls and floors.", "still contain zero", null_holds,
-        f"{PTS}; {SWS}", "same", kind="claim")
+    add(D, "shaded scenes and in photographed projectile scenes. The noise share of the variance is significant in 11 of",
+        "still contain zero", null_holds, f"{PTS}; {SWS}", "same", kind="claim")
     runs6 = ("main_text", "api_text", "shaded_text", "main_frame", "photo_text", "photo_frame")
     nclips = lambda: sum(len(recs(r, m)) for r in runs6 for m in run_models(r))
-    add(D, "physical systems (projectile, bouncing ball, inclined slide), in 5,992 generated clips. The results are",
+    add(D, "physical systems (projectile, bouncing ball, inclined slide), in 5,992 generated clips. The central finding is",
         "5,992", nclips, "runs/<run>/<model> records, six runs", "clips", kind="int")
     from physweep import photo as PH
     a = "ball, soft shadows and the floor in perspective. It is rendered at 1536$\\times$768 pixels and scaled to each"
@@ -2695,21 +2721,22 @@ def build_ivc_main():
     PC = "results_v2/positive_control.json (v2_positive_control.py)"
     cf = lambda: cfg()["systems"]
     from physweep import render as Rr, validity as V
-    from physweep.fits import MIN_FIT_FRAMES
+    from physweep.fits import MIN_FIT_FRAMES, SLIDE_G_INTERNAL
     src_has = lambda rel, text: text in open(F("code", rel)).read()
 
     # ---- abstract ------------------------------------------------------------------------------------------
     a = "almost perfectly while their estimates are"
-    add(D, "fragmented, duplicated or growing objects fit the physical law almost perfectly while their estimates are",
+    add(D, "duplicated or growing objects fit the physical law almost perfectly while their estimates are off by 50 to",
         "pass the fit gate in most clips", lambda: all(inj_sum(k, "fit_gate_pass") > 0.5 * inj_sum(k, "n")
                                                        for k in ("drip", "duplicate", "balloon")),
         "results_v2/validity_injection.json", "fit_gate_pass > half of n, three artifacts", kind="claim")
-    a = "off by 50 to 538 percent. On nine open generators and 2,736 text-conditioned clips, 37 percent are valid"
-    add(D, a, "50", lambda: min(inj_meds()), INJ, "min over artifact x system", kind="approx", tol=0.5)
+    add(D, "duplicated or growing objects fit the physical law almost perfectly while their estimates are off by 50 to",
+        "50", lambda: min(inj_meds()), INJ, "min over artifact x system", kind="approx", tol=0.5)
+    a = "538 percent. On nine open generators and 2,736 text-conditioned clips, 37 percent are valid measurements, and"
     add(D, a, "538", lambda: max(inj_meds()), INJ, "max over artifact x system", kind="approx", tol=0.5)
     add(D, a, "2,736", nclips, MTJ, "n_clips, all pairs", kind="int")
     add(D, a, "37", lambda: 100 * nvalid() / nclips(), MTJ, "100 x valid / clips", kind="approx", tol=0.5)
-    a = "interval contains zero for all 24 model and system pairs with enough valid clips and excludes a faithful"
+    a = "all 24 model and system pairs with enough valid clips and excludes a faithful slope of one for 19, also in"
     add(D, a, "24", lambda: len(est_pairs()) if all(v["beta_in_ci"][0] <= 0 <= v["beta_in_ci"][1]
                                                      for v in est_pairs().values()) else -1, MTJ,
         "pairs with a slope CI, all containing 0", kind="int")
@@ -2753,25 +2780,26 @@ def build_ivc_main():
     add(D, a, "nine", lambda: len(run_models("main_text")), "runs/main_text", "models", kind="int")
     add(D, a, "2023 and 2026", None, "model cards / papers of the nine generators (LTX-Video 2024 ... LTX-2 2026; "
         "DynamiCrafter 2023)", "release years", kind="external")
-    a = "\\item Text-specified parameters are not realized. For all 24 model and system pairs with enough valid clips,"
+    a = "\\item Evidence from nine generators and two conditioning channels. For all 24 model and system pairs with"
     add(D, a, "24", lambda: len(est_pairs()), MTJ, "pairs with a slope CI", kind="int")
-    add(D, "the 95\\% confidence interval of the in-range slope of $\\thetah$ on $\\theta$ contains zero, and for 19 of them",
+    add(D, "enough valid clips the 95\\% interval of the in-range slope contains zero, and for 19 it excludes the faithful",
         "contains zero", lambda: all(v["beta_in_ci"][0] <= 0 <= v["beta_in_ci"][1] for v in est_pairs().values()), MTJ,
         "every slope CI contains 0", kind="claim")
-    a = "significant in 14 of 22 pairs, against 4 of 22 for the request."
-    add(D, a, "14", lambda: n_sig("noise")[0], MTJ, "noise share p < 0.01", kind="int")
-    add(D, a, "22", lambda: n_sig("noise")[1], MTJ, "decomposed pairs", kind="int")
-    add(D, a, "4", lambda: n_sig("request")[0], MTJ, "request share p < 0.01", kind="int")
-    add(D, "the acceleration it was shown (slope 0.92), although it ignores the same value stated in text. Models",
+    a = "shaded scenes and in photographed projectile scenes. The noise share of the variance is significant in 11 of"
+    add(D, a, "11", lambda: n_sig("noise")[0], MTJ, "noise share p < 0.01", kind="int")
+    a = "20 pairs, the request share in 2. LTX-2 continues a fall with the acceleration shown in nine conditioning"
+    add(D, a, "20", lambda: n_sig("noise")[1], MTJ, "decomposed pairs", kind="int")
+    add(D, a, "2", lambda: n_sig("request")[0], MTJ, "request share p < 0.01", kind="int")
+    add(D, "frames (slope 0.92, 95\\% interval 0.29 to 1.46) but not when the value is stated in text ($-0.05$). Two VLM",
         "0.92", lambda: fan()["ltx2/projectile"]["beta_in"], "results_v2/main_frame_analysis.json", "beta_in")
-    add(D, "\\item 63 percent of the main sweep's clips are not valid measurements, and two VLM plausibility raters, a 7B",
-        "63", lambda: 100 * (1 - nvalid() / nclips()), MTJ, "100 x invalid / clips", kind="approx", tol=0.5)
+    add(D, "growing objects fit the law almost perfectly while their estimates are off by 50 to 538 percent. Only 37",
+        "37", lambda: 100 * nvalid() / nclips(), MTJ, "100 x valid / clips", kind="approx", tol=0.5)
 
     # ---- metrics and protocol --------------------------------------------------------------------------------
-    add(D, "that factor's labels (500 permutations). A large request share means the generator follows the request; a",
+    add(D, "that factor's labels within the cells of the other two (500 permutations). A large request share means the generator follows the request; a",
         "500", lambda: src_has("experiments/v2_analyze.py", "n_perm=500") and 500, "experiments/v2_analyze.py",
         "variance_shares(..., n_perm=500)", kind="int")
-    add(D, "Confidence intervals are 95\\% percentile bootstrap intervals with 2,000 draws over clips. Clips that share a",
+    add(D, "Confidence intervals are 95\\% percentile bootstrap intervals with 2,000 draws over clips; resamples with a",
         "2,000", lambda: src_has("experiments/v2_analyze.py", "def boot(fn, x, y, n=2000") and 2000,
         "experiments/v2_analyze.py", "boot(n=2000)", kind="int")
     add(D, "successive bounce heights; and the slide's acceleration along a 60\\textdegree{} incline gives the friction",
@@ -2823,8 +2851,9 @@ def build_ivc_main():
         lambda: V.FIT_R2_GATE, "physweep/validity.py", "FIT_R2_GATE")
     add(D, "\\item \\emph{invalid\\_camera}: the floor line moves by more than 3\\,px from its first-frame position;", "3",
         lambda: V.CAMERA_MAX_SHIFT_PX, "physweep/validity.py", "CAMERA_MAX_SHIFT_PX", kind="int")
-    a = "\\item \\emph{invalid\\_shape}: fewer than 90\\% of frames contain exactly one object, or fewer than 90\\% keep its"
+    a = "\\item \\emph{invalid\\_shape}: fewer than 90\\% of frames contain exactly one object (a connected region of at"
     add(D, a, "90", lambda: 100 * V.SINGLE_OBJECT_FRAC, "physweep/validity.py", "SINGLE_OBJECT_FRAC", kind="int")
+    a = "least 4\\,px and 10\\% of the first-frame area), or fewer than 90\\% keep its"
     add(D, a, "90 (size)", lambda: 100 * V.STABLE_SIZE_FRAC == 90, "physweep/validity.py", "STABLE_SIZE_FRAC",
         kind="claim")
     add(D, "area within 0.5 to 2 times its first-frame area;", "0.5", lambda: V.SIZE_RANGE[0], "physweep/validity.py",
@@ -2887,7 +2916,7 @@ def build_ivc_main():
     add(D, a, "1,007", lambda: lf()["valid_stored"], LF, "valid_stored", kind="int")
     add(D, a, "212", lambda: lf()["fit_to_shape"], LF, "fit_to_shape", kind="int")
     add(D, a, "removes none", lambda: lf()["from_valid"] == 0, LF, "from_valid == 0", kind="claim")
-    add(D, "same rules, leaves every text-channel slope interval containing zero. Both checks were defined after seeing",
+    add(D, "same rules, leaves every text-channel slope interval containing zero. So does changing one validity",
         "every interval contains 0", lambda: all(win_stats(r, m, s)["beta_in_ci"][0] <= 0 <= win_stats(r, m, s)["beta_in_ci"][1]
                                                  for r in ("main_text", "shaded_text")
                                                  for m in {c["model"] for c in win_clips() if c["run"] == r}
@@ -2968,28 +2997,35 @@ def build_ivc_main():
     add(D, a, "0.37", lambda: MT("hunyuan15_i2v/projectile")["beta_in_ci"][1], MTJ, "CI high")
 
     # ---- results: decomposition ------------------------------------------------------------------------------
-    a = "significant at $p<0.01$ in 14 of the 22 pairs that can be decomposed, the scene share in 6, and the request"
-    add(D, a, "14", lambda: n_sig("noise")[0], MTJ, "noise p < 0.01", kind="int")
-    add(D, a, "22", lambda: n_sig("noise")[1], MTJ, "decomposed pairs", kind="int")
-    add(D, a, "6", lambda: n_sig("scene")[0], MTJ, "scene p < 0.01", kind="int")
-    add(D, "share in 4. For most generators the same scene and the same request give systematically different results",
-        "4", lambda: n_sig("request")[0], MTJ, "request p < 0.01", kind="int")
+    # 2026-12-08 (Groups V-Y): within-cell permutation test; counts 14/6/4 became 11/3/2. The Wan2.2-I2V-A14B
+    # ball paragraph of Appendix E was removed (its request share is no longer significant); its three entries
+    # are repurposed for the bouncing-ball gate disclosure of Appendix A.
+    # 2026-12-08 (math check, Group M2): pairs with no more clips than model parameters are no longer
+    # decomposed (CogVideoX-5B slide, HunyuanVideo-1.5 ball), so 22 decomposed pairs became 20.
+    a = "significant at $p<0.01$ in 11 of the 20 pairs that can be decomposed, the scene share in 3, all on the"
+    add(D, a, "11", lambda: n_sig("noise")[0], MTJ, "noise p < 0.01", kind="int")
+    add(D, a, "20", lambda: n_sig("noise")[1], MTJ, "decomposed pairs", kind="int")
+    add(D, a, "3", lambda: n_sig("scene")[0], MTJ, "scene p < 0.01", kind="int")
+    add(D, "projectile, and the request share in 2. For most generators the same scene and the same request give systematically different results",
+        "2", lambda: n_sig("request")[0], MTJ, "request p < 0.01", kind="int")
     reqsig = lambda: sorted(k for k, v in dec_pairs().items() if v["p_value"]["request"] < 0.01)
-    add(D, "four significant request shares come from HunyuanVideo-1.5 on the projectile and the slide, CogVideoX1.5-5B on",
-        "which four", lambda: reqsig() == ["cogvideox15_i2v/projectile", "hunyuan15_i2v/inclined_slide",
-                                           "hunyuan15_i2v/projectile", "wan22_i2v_a14b/bouncing_ball"], MTJ,
+    add(D, "request. The two significant request shares come from HunyuanVideo-1.5 on the projectile and the slide.",
+        "which two", lambda: reqsig() == ["hunyuan15_i2v/inclined_slide", "hunyuan15_i2v/projectile"], MTJ,
         "pairs with request p < 0.01", kind="claim")
-    add(D, "slope intervals of all four contain zero (Table~\\ref{tab:text}).",
-        "all four contain zero", lambda: all(MT(k)["beta_in_ci"][0] <= 0 <= MT(k)["beta_in_ci"][1] for k in reqsig()), MTJ,
-        "beta_in_ci of those four", kind="claim")
-    wb = lambda: median_by_theta("main_text", "wan22_i2v_a14b", "bouncing_ball")
-    a = "value: its median $\\hat e$ is 0.82 at $e=0.2$ and 0.96 to 0.99 at every other request."
-    add(D, a, "0.82", lambda: wb()[0.2], "runs/main_text/wan22_i2v_a14b", "median valid e_hat, e = 0.2")
-    add(D, a, "0.96", lambda: min(v for t, v in wb().items() if t != 0.2), "same", "min median, other e")
-    add(D, a, "0.99", lambda: max(v for t, v in wb().items() if t != 0.2), "same", "max median, other e")
-    sc = lambda: [k for k in dec_pairs() if dec_pairs()[k]["p_value"]["scene"] < 0.01]
-    add(D, "request. The scene matters mainly for the three oldest models (LTX-Video, CogVideoX-5B, DynamiCrafter). The",
-        "mainly the three oldest", lambda: "; ".join(sorted(sc())), MTJ, "pairs with scene p < 0.01", kind="qual")
+    add(D, "Neither amounts to a faithful response: the in-range slope intervals of both contain zero (Table~\\ref{tab:text}).",
+        "both contain zero", lambda: all(MT(k)["beta_in_ci"][0] <= 0 <= MT(k)["beta_in_ci"][1] for k in reqsig()), MTJ,
+        "beta_in_ci of those two", kind="claim")
+    BV = "runs/main_text/<model> records, valid bouncing-ball clips; peaks as in physweep/fits.fit_theta"
+    a = "the peaks, which is 1 with exactly two peaks, as in 72 of the 95 valid ball clips. \\emph{Inclined slide}: the displacement along the"
+    add(D, a, "72", lambda: sum(ball_npeaks(x["blob_cy"]) == 2 for x in ball_valid()), BV,
+        "valid ball clips with exactly two peaks", kind="int")
+    add(D, a, "95", lambda: len(ball_valid()), BV, "valid ball clips", kind="int")
+    add(D, a, "1", lambda: min(x["r2"] for x in ball_valid() if ball_npeaks(x["blob_cy"]) == 2) > 1 - 1e-6, BV,
+        "min stored r2 of the two-peak clips > 1 - 1e-6", kind="claim")
+    sc = lambda: sorted(k for k in dec_pairs() if dec_pairs()[k]["p_value"]["scene"] < 0.01)
+    add(D, "projectile, and the request share in 2. For most generators the same scene and the same request give systematically different results",
+        "all on the projectile", lambda: len(sc()) > 0 and all(k.endswith("/projectile") for k in sc()), MTJ,
+        "pairs with scene p < 0.01", kind="claim")
 
     # ---- results: seed-free tier, shaded style ---------------------------------------------------------------
     add(D, "of the seeded and seed-free runs overlap in all 16 pairs where both exist, so the conclusion does not depend",
@@ -3050,10 +3086,10 @@ def build_ivc_main():
     add(D, "text channel. Its median $\\hat g$ is 1.50, 3.84, 5.00, 7.07, 9.71, 14.78 and 20.29 for requests from 1.6 to",
         "1.50, 3.84, 5.00, 7.07, 9.71, 14.78, 20.29", lambda: lst(median_by_theta("main_frame", "ltx2", "projectile").values(), 2),
         MR, "median valid g_hat per g", kind="str")
-    a = "25, and the request share of its variance is 0.19 ($p=0.004$). No other generator and system has a slope"
+    a = "25, and the request share of its variance is 0.19 ($p=0.002$). No other generator and system has a nonzero"
     add(D, a, "0.19", lambda: fan()["ltx2/projectile"]["decomposition"]["corrected"]["request"],
         "results_v2/main_frame_analysis.json", "corrected request share")
-    add(D, a, "0.004", lambda: fan()["ltx2/projectile"]["decomposition"]["p_value"]["request"],
+    add(D, a, "0.002", lambda: fan()["ltx2/projectile"]["decomposition"]["p_value"]["request"],
         "results_v2/main_frame_analysis.json", "permutation p")
     ws = lambda: fj()["wan22_i2v_a14b/inclined_slide"]["frame"]
     a = "slide in pair mode (0.27; 0.10 to 0.46 over clips, 0.10 to 0.44 over sweeps). LTX-2 on the bouncing ball excludes"
@@ -3147,7 +3183,7 @@ def build_ivc_main():
     # ---- appendix A ------------------------------------------------------------------------------------------
     add(D, "\\emph{Projectile}: the vertical centroid, converted to meters with the renderer's 40\\,px per meter, is fitted",
         "40", lambda: Rr.PX_PER_M, "physweep/render.py", "PX_PER_M", kind="int")
-    add(D, "Contact is the first frame in which the ball's lowest pixel is within its radius plus 2\\,px of the floor line.",
+    add(D, "rendered radius (8\\,px) plus 2\\,px of the floor line.",
         "2", lambda: src_has("physweep/fits.py", "<= DISK_RADIUS + 2") and 2, "physweep/fits.py contact_index",
         "DISK_RADIUS + 2", kind="int")
     add(D, "For the projectile and the slide the fit uses the frames before contact and needs at least six.", "six",
@@ -3174,11 +3210,21 @@ def build_ivc_main():
         "eight / two", lambda: src_has("experiments/v2_analyze.py",
                                        'if len(valid) >= 8 and len({r["noise_seed"] for r in valid}) >= 2:'),
         "experiments/v2_analyze.py", "condition for variance_shares", kind="claim")
+    # 2026-12-08 (math check, Group M2): no shares when a pair has no more clips than model parameters.
+    add(D, "noise seeds and more clips than model parameters. The three factors are the requested value (categorical, so",
+        "more clips than model parameters", lambda: src_has("physweep/decomposition.py", "if n <= p:")
+        and src_has("experiments/v2_analyze.py", 'if d.get("shares") is not None:')
+        and all(v["n"] > 1 + sum(len({r[f] for r in valid(recs("main_text", k.split("/")[0]), system=k.split("/")[1])
+                                       if r.get("theta_hat") is not None}) - 1
+                                  for f in ("theta", "scene_seed", "noise_seed"))
+                for k, v in dec_pairs().items()),
+        "physweep/decomposition.variance_shares; results_v2/main_text_analysis.json", "n > q for every decomposed pair",
+        kind="claim")
     a = "the adjusted-$R^2$ correction applied to each factor. A factor's $p$-value comes from 500 permutations of"
     add(D, a, "500", lambda: src_has("experiments/v2_analyze.py", "n_perm=500, n_boot=300") and 500,
         "experiments/v2_analyze.py", "n_perm", kind="int")
-    a = "its labels, $p=(1+\\#\\{s_f^{\\text{perm}}\\ge s_f\\})/501$; intervals for the shares come from 300 bootstrap"
-    add(D, a, "501", lambda: src_has("physweep/decomposition.py", "(1 + np.sum(null >= obs[f])) / (1 + n_perm)") and 501,
+    a = "when cells are unbalanced, $p=(1+\\#\\{s_f^{\\text{perm}}\\ge s_f\\})/501$; intervals for the shares come from 300 bootstrap"
+    add(D, a, "501", lambda: src_has("physweep/decomposition.py", "(1 + np.sum(null >= obs[f] - 1e-12)) / (1 + n_perm)") and 501,
         "physweep/decomposition.py", "(1 + #) / (1 + n_perm), n_perm = 500", kind="int")
     add(D, a, "300", lambda: src_has("experiments/v2_analyze.py", "n_perm=500, n_boot=300") and 300,
         "experiments/v2_analyze.py", "n_boot", kind="int")
@@ -3257,7 +3303,7 @@ def build_ivc_main():
         "longer than most clips", lambda: "; ".join(f"{m} {v:.1f} s" for m, v in sorted(dur().items()))
         + f" | two periods at the lowest pendulum omega: {2 * 2 * math.pi / min(cf()['damped_pendulum_omega']['in_range']):.1f} s",
         "physweep/generators.py MODEL_SPECS (num_frames / fps)", "generated clip durations", kind="qual")
-    add(D, "Generated frames are center-cropped and resized to the 256\\,px analysis frame of the renderer, so tracks and",
+    add(D, "Generated frames are center-cropped, converted to gray and resized bilinearly to the 256\\,px analysis frame of the renderer, so tracks and",
         "256", lambda: __import__("physweep.generators", fromlist=["x"]).ANALYSIS_SIZE, "physweep/generators.py",
         "ANALYSIS_SIZE", kind="int")
     add(D, "\\caption{All five valid clips (of 1,007) on which the blob tracker and CoTracker3 disagree. (a) Both tracks",
@@ -3271,7 +3317,7 @@ def build_ivc_main():
     add(D, "and pooled), with 95\\% bootstrap intervals.}", "95",
         lambda: src_has("experiments/v2_plausibility_analysis.py", "np.percentile(vals, 2.5)), float(np.percentile(vals, 97.5))")
         and 95, "experiments/v2_plausibility_analysis.py", "2.5 / 97.5 percentiles", kind="int")
-    add(D, "clips. Bold: $p<0.01$ (label permutation). ``--'': too few valid clips.}", "0.01",
+    add(D, "clips. Bold: $p<0.01$ (label permutation within cells). ``--'': too few valid clips.}", "0.01",
         lambda: src_has("experiments/v2_paper_tables.py", "if p < 0.01 else s") and 0.01, "experiments/v2_paper_tables.py",
         "share(): bold threshold")
     PCK = lambda: open(os.path.join(REV, "results_v2", "PHOTO_CHECK.md")).read()
@@ -3411,11 +3457,11 @@ def build_ivc_main():
     cis = lambda: {k: v["beta_in_ci"] for k, v in est_pairs().items()}
     ex1 = lambda: sum(not (lo <= 1 <= hi) for lo, hi in cis().values())
     wide = lambda: [k for k, (lo, hi) in cis().items() if lo <= 0 and hi >= 1]
-    add(D, "slope of one for 19, and sampling noise explains the recovered value more often than the request.",
+    add(D, "all 24 model and system pairs with enough valid clips and excludes a faithful slope of one for 19, also in",
         "19", ex1, MTJ, "slope CIs that exclude 1", kind="int")
-    add(D, "the 95\\% confidence interval of the in-range slope of $\\thetah$ on $\\theta$ contains zero, and for 19 of them",
+    add(D, "enough valid clips the 95\\% interval of the in-range slope contains zero, and for 19 it excludes the faithful",
         "19", ex1, MTJ, "slope CIs that exclude 1", kind="int")
-    add(D, "it also excludes the faithful slope of one; the other five intervals are too wide to exclude either value.",
+    add(D, "95\\% interval contains zero, and for 19 of them it also excludes one; the other five, four of them on the",
         "five", lambda: len(wide()) if len(wide()) + ex1() == len(cis()) else -1, MTJ,
         "slope CIs that contain both 0 and 1 (and together with the 19 make all 24)", kind="int")
     a = "95\\% interval contains zero, and for 19 of them it also excludes one; the other five, four of them on the"
@@ -3464,9 +3510,9 @@ def build_ivc_main():
         "median valid g_hat at g = 15 and 25", kind="str")
 
     # Group D (2026-12-05): contribution 3 rewritten around the findings. Appended so no earlier id moves.
-    add(D, "\\item Evidence from nine open generators that a value requested in text is not realized, that the realized",
+    add(D, "\\item Evidence from nine generators and two conditioning channels. For all 24 model and system pairs with",
         "nine", lambda: len(run_models("main_text")), "runs/main_text", "models", kind="int")
-    add(D, "conditioning frames; two plausibility raters do not detect this consistently. The text-channel result does",
+    add(D, "frames (slope 0.92, 95\\% interval 0.29 to 1.46) but not when the value is stated in text ($-0.05$). Two VLM",
         "two", lambda: len(PL_RATERS) if all(sum(d["n"] for d in pr(r).values()) == nclips() for r in PL_RATERS)
         else -1, "runs/main_text plausibility files", "raters that scored every clip", kind="int")
 
@@ -3493,29 +3539,39 @@ def build_ivc_main():
         lambda: "is the only point where a generation" in open(os.path.join(REV, "paper", "main.tex")).read(),
         "paper/main.tex (the earlier text)", "the earlier text names the R2 gate as the only rejection", kind="claim")
 
-    def slope_ci_hits():
+    def nonzero_with_one():
+        """Places in results_v2/*.json where a slope is nonzero (clip and sweep interval both exclude 0; an
+        interval with no partner counts alone) and its intervals contain 1. fitgate_only.json's "new" branch is
+        skipped: it ignores the validity layer on purpose (Sec. 5 reports it)."""
         hits = set()
+        CLIP, SWEEP = ("beta_in_ci", "ci_clip"), ("beta_in_ci_sweep", "sweep_ci", "ci_sweep")
+
+        def ok(v):
+            return isinstance(v, list) and len(v) == 2 and None not in v and v[0] > 0 and v[0] <= 1 <= v[1]
+
+        def ivs(o, keys):
+            return [o[k] for k in keys if isinstance(o.get(k), list) and len(o[k]) == 2 and None not in o[k]]
 
         def walk(o, path):
             if isinstance(o, dict):
+                if "fitgate_only.json" in path and path.endswith("/new"):
+                    return
+                ci = ivs(o, CLIP) + ivs(o, SWEEP)
+                if ci and all(ok(v) for v in ci):
+                    hits.add(path)
                 for k, v in o.items():
-                    if (k.startswith("beta_in") and "ci" in k) or k == "sweep_ci":
-                        if isinstance(v, list) and len(v) == 2 and v[0] is not None and v[1] is not None \
-                                and v[0] > 0 and v[1] >= 1:
-                            hits.add(path + "/" + k)
-                    else:
-                        walk(v, path + "/" + k)
+                    walk(v, path + "/" + k)
             elif isinstance(o, list):
                 for v in o:
                     walk(v, path)
         for f in sorted(glob.glob(os.path.join(DATA["v2"], "*.json"))):
             walk(J("v2", os.path.basename(f)), os.path.basename(f))
         return hits
-    add(D, "interval that excludes zero and contains one. LTX-2's valid rate falls with gravity (16 of 16 clips at 1.6, 3 to 6",
-        "no other generator and system", lambda: bool(slope_ci_hits()) and all(
-            "ltx2" in h and ("projectile" in h or h.startswith("photo")) for h in slope_ci_hits()),
-        "results_v2/*.json slope intervals", "every slope interval with lower > 0 and upper >= 1 is LTX-2 projectile",
-        kind="claim")
+    add(D, "slope whose intervals contain one. LTX-2's valid rate falls with gravity (16 of 16 clips at 1.6, 3 to 6",
+        "no other generator and system", lambda: bool(nonzero_with_one()) and all(
+            "ltx2" in h and ("projectile" in h or h.startswith("photo")) for h in nonzero_with_one()),
+        "results_v2/*.json slope intervals", "every nonzero slope (both intervals exclude 0) whose intervals contain 1 "
+        "is LTX-2 projectile; fitgate_only.json's validity-off branch skipped", kind="claim")
     fr = lambda k: fj()[k]["frame"]
     add(D, "One other frame-channel slope excludes zero over both clips and sweeps, and it is small: Wan2.2-I2V-A14B on the",
         "one other (Wan2.2 slide)", lambda: [k for k in fj() if k != "ltx2/projectile" and fr(k).get("beta_in_ci")
@@ -3525,7 +3581,7 @@ def build_ivc_main():
     add(D, "zero over clips but not over sweeps (Table~\\ref{tab:frame}).", "LTX-2 ball: clips only",
         lambda: fr("ltx2/bouncing_ball")["beta_in_ci"][0] > 0 >= fr("ltx2/bouncing_ball")["beta_in_ci_sweep"][0], FJ,
         "LTX-2 bouncing ball, frame channel", kind="claim")
-    add(D, "the acceleration it was shown (slope 0.92), although it ignores the same value stated in text. Models",
+    add(D, "frames (slope 0.92, 95\\% interval 0.29 to 1.46) but not when the value is stated in text ($-0.05$). Two VLM",
         "ignores the same value in text", lambda: lp()["text"]["beta_in_ci"][0] < 0 < lp()["text"]["beta_in_ci"][1], FJ,
         "LTX-2 projectile, text channel: slope CI contains 0", kind="claim")
     add(D, "The same model ignores the value when it is stated in text, so for LTX-2 the failure is not that it cannot",
@@ -3549,7 +3605,7 @@ def build_ivc_main():
         "physweep/prompts.py build_prompt; physweep/design.py theta_grid",
         "every out-of-range value lies outside the in-range interval, and its prompt names an extreme regime "
         "('extremely', 'almost frictionless' or 'barely bounces')", kind="claim")
-    add(D, "cannot be put down to extrapolation; $S_\\text{out}$ enters through Spearman's $\\rho$ and the recovery error.",
+    add(D, "values; $S_\\text{out}$ enters through Spearman's $\\rho$ and the recovery error.",
         "S_out in rho and PRE_out", lambda: "PRE$_\\mathrm{out}$" in open(os.path.join(REV, "paper_ivc", "tables",
             "text_full.tex")).read() and "$\\rho$" in open(os.path.join(REV, "paper_ivc", "tables", "text_full.tex")).read(),
         "paper_ivc/tables/text_full.tex", "the full table reports rho and the out-of-range recovery error", kind="claim")
@@ -3575,6 +3631,233 @@ def build_ivc_main():
     add(D, "also give a positive slope. Spearman's $\\rho$ over the full grid measures whether the order of requests",
         "words alone give a positive slope", lambda: word_slope() > 0, "physweep/prompts.py build_prompt",
         "slope of the word level on the in-range g", kind="claim")
+    # Literature audit, Group I (2026-12-07): numbers quoted from cited papers (read in their PDFs that day).
+    add(D, "prompt that states 9.8\\,m\\,s$^{-2}$ does not significantly change it \\citep{thozhiyoor2026gravity}. Prompt", "9.8", None,
+        "Thozhiyoor et al. 2026 (CVPR Findings), Table 2 and appendix 'Expanded Prompt': the prompt states the fall "
+        "'at 9.8 meters per second square'; 'no significant improvement'", "quoted", kind="external")
+    add(D, "Models trained from scratch on synthetic 2D physics and conditioned on the first three frames mimic the",
+        "three", None, "Kang et al. 2025 (ICML), Sec. 3 Models: 'The first three frames are provided as conditioning'",
+        "quoted", kind="external")
+    # Literature audit, Group J (2026-12-07): a number quoted from PhysEval (camera-ready PDF, read that day).
+    add(D, "vision-language model and human checks and uses a single sampling seed. PhysEval pairs 500 text-to-video",
+        "500", None, "Zeng et al. 2026 (NeurIPS Evaluations and Datasets Track), abstract: 'PhysEval pairs 500 prompts "
+        "with auditable metadata specifying ... target physical values'", "quoted", kind="external")
+    # Literature audit, Group K (2026-12-07): the injection result restated where the validity claim was narrowed.
+    fit_passes = lambda: all(inj_sum(k, "fit_gate_pass") > 0.5 * inj_sum(k, "n") for k in ("drip", "duplicate", "balloon"))
+    for a in ("with rule-based checks and shows by artifact injection that a law fit alone accepts broken objects, and it adds",
+              "make this decision itself, because clips with broken objects fit the law almost perfectly",
+              "evidence that fit quality cannot decide it: in an artifact-injection test, clips with fragmented, duplicated or"):
+        add(D, a, "pass the fit gate in most clips", fit_passes, "results_v2/validity_injection.json",
+            "fit_gate_pass > half of n, three artifacts", kind="claim")
+    # Story audit, Groups R and S (2026-12-07): numbers of the rewritten abstract and contributions not covered above.
+    add(D, "538 percent. On nine open generators and 2,736 text-conditioned clips, 37 percent are valid measurements, and",
+        "nine", lambda: len(run_models("main_text")), "runs/main_text", "models", kind="int")
+    a = "growing objects fit the law almost perfectly while their estimates are off by 50 to 538 percent. Only 37"
+    add(D, a, "50", lambda: min(inj_meds()), INJ, "min over artifact x system", kind="approx", tol=0.5)
+    add(D, a, "538", lambda: max(inj_meds()), INJ, "max over artifact x system", kind="approx", tol=0.5)
+    add(D, "percent of the 2,736 text-channel clips pass it. A simulator positive control and a second tracker validate",
+        "2,736", nclips, MTJ, "n_clips, all pairs", kind="int")
+    add(D, "\\item Evidence from nine generators and two conditioning channels. For all 24 model and system pairs with",
+        "two", lambda: len({r.split("_")[1] for r in ("main_text", "main_frame") if run_models(r)}), "runs/main_text, "
+        "runs/main_frame", "conditioning channels with clips", kind="int")
+    add(D, "20 pairs, the request share in 2. LTX-2 continues a fall with the acceleration shown in nine conditioning",
+        "nine", lambda: specs()["ltx2"]["frame_k"], "MODEL_SPECS['ltx2']['frame_k']", "spec", kind="int")
+    a = "frames (slope 0.92, 95\\% interval 0.29 to 1.46) but not when the value is stated in text ($-0.05$). Two VLM"
+    add(D, a, "0.29", lambda: lp()["frame"]["beta_in_ci"][0], FJ, "clip CI low")
+    add(D, a, "1.46", lambda: lp()["frame"]["beta_in_ci"][1], FJ, "clip CI high")
+    add(D, a, "-0.05", lambda: lp()["text"]["beta_in"], FJ, "text channel beta_in")
+    add(D, "plausibility raters, a 7B and a 30B model, track neither parameter error nor validity consistently",
+        "a 7B and a 30B model", lambda: set(PL_RATERS) == {"qwen3vl_30b_a3b", "qwen25vl_7b"}, "PL_RATERS",
+        "Qwen3-VL-30B-A3B and Qwen2.5-VL-7B", kind="claim")
+    # Method audit, Groups V-Y (2026-12-08): disclosed rules and settings, text-channel sweep-level intervals,
+    # threshold sensitivity. TS and TH are written by v2_text_sweep_ci.py and v2_threshold_sensitivity.py.
+    TS = lambda: J("v2", "text_sweep_ci.json")["summary"]
+    TSJ = "results_v2/text_sweep_ci.json (v2_text_sweep_ci.py)"
+    TH = lambda name: J("v2", "threshold_sensitivity.json")["settings"][name]
+    THJ = "results_v2/threshold_sensitivity.json (v2_threshold_sensitivity.py)"
+    add(D, "for every $\\theta\\in S$, the expectation taken over valid clips (Section~\\ref{sec:validity}).",
+        "over valid clips", lambda: src_has("experiments/v2_analyze.py", 'r["label"] == "valid" and r["theta_hat"] is not None'),
+        "experiments/v2_analyze.py analyze_run", "metrics use valid clips only", kind="claim")
+    a = "so that a flat slope cannot be put down to extrapolation, and needs at least three valid clips at two or more"
+    rule = 'if len(inn) >= 3 and len({r["theta"] for r in inn}) >= 2:'
+    add(D, a, "three", lambda: src_has("experiments/v2_analyze.py", rule) and 3, "experiments/v2_analyze.py seed_free",
+        "len(inn) >= 3", kind="int")
+    add(D, a, "two", lambda: src_has("experiments/v2_analyze.py", rule) and 2, "experiments/v2_analyze.py seed_free",
+        ">= 2 distinct theta", kind="int")
+    a = "\\PRE(S)=\\frac{1}{|V_S|}\\sum_{v\\in V_S}\\frac{|\\thetah_v-\\theta_v|}{|\\theta_v|+1},"
+    add(D, a, "1", lambda: (src_has("physweep_metrics.py", "delta: float = 1.0")
+                            and src_has("physweep_metrics.py", "np.mean(np.abs(theta_hat - theta) / (np.abs(theta) + delta))")
+                            and src_has("experiments/v2_analyze.py", 'out["pre_in"] = float(pre(x, y))')) and 1,
+        "physweep_metrics.pre (mean over clips, delta = 1.0); v2_analyze calls it with the default", "delta", kind="int")
+    add(D, "single requested value are skipped. Clips that share a", "skipped",
+        lambda: src_has("experiments/v2_analyze.py", "if len(np.unique(x[i])) < 2:"), "experiments/v2_analyze.py boot",
+        "resamples with < 2 distinct theta skipped", kind="claim")
+    a = "intervals exclude zero. Under this rule no text-channel slope is nonzero either, and the 17 slopes with both"
+    add(D, a, "no ... nonzero", lambda: TS()["nonzero_both"] == 0 and TS()["n_pairs"] == len(est_pairs()), TSJ,
+        "pairs whose clip and sweep CIs both exclude 0", kind="claim")
+    add(D, a, "17", lambda: TS()["excl_one_both"] if TS()["excl_one_both"] == TS()["excl_one_clip"] - sum(
+        1 for v in J("v2", "text_sweep_ci.json")["pairs"].values()
+        if v["ci_sweep"] is None and not (v["ci_clip"][0] <= 1 <= v["ci_clip"][1])) else -1, TSJ,
+        "clip CI and sweep CI both exclude 1; every clip-excluding pair with a sweep CI", kind="int")
+    add(D, "intervals that exclude one over clips also exclude it over sweeps; four pairs have too few sweeps.",
+        "four", lambda: TS()["n_no_sweep_ci"], TSJ, "pairs without a sweep CI (< 4 sweeps)", kind="int")
+    add(D, "Generated frames are center-cropped, converted to gray and resized bilinearly to the 256\\,px analysis frame of the renderer, so tracks and",
+        "gray, bilinear", lambda: src_has("physweep/generators.py", '.convert("L")') and src_has(
+            "physweep/generators.py", "crop.resize((ANALYSIS_SIZE, ANALYSIS_SIZE), Image.BILINEAR)"),
+        "physweep/generators.to_analysis_frames", "grayscale, bilinear", kind="claim")
+    add(D, "rendered ball (20 of 255) above the floor line. Each clip is fitted in its model's declared frame rate, since frame rates range",
+        "20", lambda: Rr.DISK_VALUE, "physweep/render.py DISK_VALUE", "code constant", kind="int")
+    a = "least 4\\,px and 10\\% of the first-frame area), or fewer than 90\\% keep its"
+    add(D, a, "4", lambda: V.MIN_AREA_ABS, "physweep/validity.py MIN_AREA_ABS", "code constant", kind="int")
+    add(D, a, "10", lambda: 100 * V.MIN_AREA_FRAC, "physweep/validity.py MIN_AREA_FRAC", "x 100", kind="int")
+    a = "both estimates pass the fit gate and differ by at most 0.5 ($g$), 0.05 ($e$) or 0.10 ($\\mu$) plus 15\\% of their"
+    add(D, a, "0.5", lambda: V.ABS_TOL["projectile"], "physweep/validity.py ABS_TOL", "projectile")
+    add(D, a, "0.05", lambda: V.ABS_TOL["bouncing_ball"], "physweep/validity.py ABS_TOL", "bouncing_ball")
+    add(D, a, "0.10", lambda: V.ABS_TOL["inclined_slide"], "physweep/validity.py ABS_TOL", "inclined_slide")
+    add(D, a, "15", lambda: 100 * V.AGREE_REL if src_has("physweep/validity.py",
+        "abs(a - b) <= ABS_TOL[system] + AGREE_REL * (abs(a) + abs(b)) / 2") else -1,
+        "physweep/validity.py trackers_agree", "AGREE_REL x 100, of the mean magnitude", kind="int")
+    a = "threshold at a time (fit gate 0.7, floor shift 2 or 5\\,px, single-object and size fractions 0.80 or 0.95),"
+    others = ("r2=0.7", "camera=2", "camera=5", "single=0.8", "single=0.95", "size=0.8", "size=0.95")
+    add(D, a, "every interval contains zero", lambda: all(TH(n)["contain_zero"] == TH(n)["n_pairs_with_ci"] for n in others)
+        and TH("paper")["n_valid"] == nvalid(), THJ, "contain_zero == pairs with a CI, each setting; paper setting "
+        "reproduces the valid count", kind="claim")
+    a = "except a fit gate of 0.9, under which CogVideoX1.5-5B's projectile interval, from seven clips, excludes zero"
+    add(D, a, "seven", lambda: TH("r2=0.9")["excluding_zero"]["cogvideox15_i2v/projectile"]["n_valid"]
+        if list(TH("r2=0.9")["excluding_zero"]) == ["cogvideox15_i2v/projectile"] else -1, THJ,
+        "the only CI excluding 0 at R^2 >= 0.9; its valid clips", kind="int")
+    add(D, "at $\\beta=0.06$. Ending the window also where the ball rises again short of the floor, after falling more than",
+        "0.06", lambda: TH("r2=0.9")["excluding_zero"]["cogvideox15_i2v/projectile"]["beta_in"], THJ, "beta_in")
+    add(D, "peak heights $h_k$ above the lowest tracked position give $\\hat e$ as the mean of the ratios",
+        "mean of the ratios", lambda: src_has("physweep_metrics.py", "e = float(np.mean(np.sqrt(np.clip(ratios, 0, None))))"),
+        "physweep_metrics.fit_restitution_from_bounces", "mean of sqrt ratios", kind="claim")
+    add(D, "$\\sqrt{h_{k+1}/h_k}$, which needs at least two peaks. Its fit gate uses the $R^2$ of a geometric decay through",
+        "geometric decay", lambda: src_has("physweep_metrics.py", "log_fit = np.polyfit(k, np.log(h + EPS), 1)"),
+        "physweep_metrics.fit_restitution_from_bounces", "log-linear fit on the peaks", kind="claim")
+    add(D, "$\\hat\\mu=\\tan\\alpha-a/(g_r\\cos\\alpha)$ with the renderer's internal gravity $g_r=300$\\,px\\,s$^{-2}$.",
+        "300", lambda: SLIDE_G_INTERNAL if src_has("physweep/render.py", "incline_deg: float = 60.0, g: float = 300.0") else -1,
+        "physweep/fits.py SLIDE_G_INTERNAL = render.simulate_inclined_slide g", "code constant", kind="int")
+    add(D, "The floor line of a frame is the row whose mean brightness drops most from the row above, searched from",
+        "drops most", lambda: src_has("physweep/validity.py", "return np.argmin(step, axis=1) + lo"),
+        "physweep/validity.ground_rows", "argmin of the row-mean step", kind="claim")
+    a = "40\\,px above to 20\\,px below the rendered floor. Contact is the first frame in which the tracked centroid is within the"
+    add(D, a, "40", lambda: Rr.GROUND_Y - V.GROUND_SEARCH[0], "physweep/validity.py GROUND_SEARCH", "GROUND_Y - lo", kind="int")
+    add(D, a, "20", lambda: V.GROUND_SEARCH[1] - Rr.GROUND_Y, "physweep/validity.py GROUND_SEARCH", "hi - GROUND_Y", kind="int")
+    add(D, "rendered radius (8\\,px) plus 2\\,px of the floor line.", "8", lambda: Rr.DISK_RADIUS,
+        "physweep/render.py DISK_RADIUS", "code constant", kind="int")
+    add(D, "its labels within the cells of the other two factors, which keeps the test exact under no effect of the factor",
+        "within the cells", lambda: src_has("physweep/decomposition.py",
+                                            "cells.setdefault(tuple(labels[g][i] for g in others), []).append(i)"),
+        "physweep/decomposition.variance_shares", "within-cell permutation", kind="claim")
+    add(D, "faithfulness. Applied to valid clips, the model also assumes that validity does not depend on the request,",
+        "supported", lambda: J("v2", "selection_check.json")["summary"]["n_p_below_0_01"] == 0,
+        "results_v2/selection_check.json (v2_selection_check.py)", "no pair with p < 0.01", kind="claim")
+    # Claim-evidence audit P1 and P2 (2026-12-08, exploratory, pre-registered in LOG.md): v2_rule_checks.py.
+    # P1 corrected rule (--min-fall-px 16); the literal rule's file rebound_window.json is archived too.
+    RW = lambda: J("v2", "rebound_window_fall16.json")
+    RWJ = "results_v2/rebound_window_fall16.json (v2_rule_checks.py --check rebound --min-fall-px 16)"
+    FG = lambda: J("v2", "fitgate_only.json")
+    FGJ = "results_v2/fitgate_only.json (v2_rule_checks.py --check fitgate)"
+
+    def nonzero(pairs):    # both the clip and the sweep interval exclude 0 (the paper's rule)
+        return sorted(k for k, v in pairs.items() if v.get("beta_in_ci") and v.get("beta_in_ci_sweep")
+                      and not v["beta_in_ci"][0] <= 0 <= v["beta_in_ci"][1]
+                      and not v["beta_in_ci_sweep"][0] <= 0 <= v["beta_in_ci_sweep"][1])
+
+    def sig_changes(run_pairs, factor):
+        out = []
+        for k, v in run_pairs.items():
+            b, n = v["base"].get("decomposition"), v["new"].get("decomposition")
+            sb, sn = bool(b) and b["p_value"][factor] < 0.01, bool(n) and n["p_value"][factor] < 0.01
+            if sb != sn:
+                out.append((k, sn))
+        return out
+
+    def rebound_beta():
+        m = module(os.path.join(CODE_DIR, "experiments", "v2_rule_checks.py"), "v2_rule_checks")
+        m.MIN_FALL_PX = 2.0 * Rr.DISK_RADIUS
+        rs = [x for x in recs("main_frame", "ltx2") if x["system"] == "projectile"]
+        new = [m.rescore_rebound(x)[0] for x in rs]
+        return m.seed_free([x for x in new if m.is_valid(x, "registered")], len(rs))["beta_in"]
+
+    a = "at $\\beta=0.06$. Ending the window also where the ball rises again short of the floor, after falling more than"
+    add(D, a, "falling more than", lambda: RW()["min_fall_px"] == 2 * Rr.DISK_RADIUS and RW()["rise_px"] == 2.0
+        and src_has("experiments/v2_rule_checks.py", "elif cy[j] <= m - RISE_PX and (MIN_FALL_PX is None or m - cy[a] > MIN_FALL_PX):"),
+        RWJ, "rise of >= 2 px after a fall of more than one diameter (16 px)", kind="claim")
+    a = "its diameter, has the same effect ($\\beta=0.05$, interval 0.004 to 0.13) and makes the scene share of"
+    rbc = lambda: RW()["runs"]["main_text"]["pairs"]["cogvideox15_i2v/projectile"]["new"]
+    add(D, a, "the same effect", lambda: nonzero({k: v["new"] for k, v in RW()["runs"]["main_text"]["pairs"].items()})
+        == ["cogvideox15_i2v/projectile"] and not nonzero({k: v["base"] for k, v in RW()["runs"]["main_text"]["pairs"].items()}),
+        RWJ, "main_text: the only pair whose clip and sweep CIs both exclude 0 (none under the registered window)", kind="claim")
+    add(D, a, "0.05", lambda: rbc()["beta_in"], RWJ, "beta_in, CogVideoX1.5-5B projectile")
+    add(D, a, "0.004", lambda: rbc()["beta_in_ci"][0], RWJ, "clip CI, lower")
+    add(D, a, "0.13", lambda: rbc()["beta_in_ci"][1], RWJ, "clip CI, upper")
+    a = "Cosmos-Predict2-2B's slide significant. Dropping the camera, shape and static checks (1,304 clips pass the fit gate) makes"
+    rbm = lambda: RW()["runs"]["main_text"]["pairs"]
+    add(D, a, "slide significant", lambda: sig_changes(rbm(), "scene") == [("cosmos2_2b/inclined_slide", True)]
+        and not sig_changes(rbm(), "request") and not sig_changes(rbm(), "noise"), RWJ,
+        "the only change in a share's significance (p < 0.01) under the alternative window", kind="claim")
+    add(D, a, "1,304", lambda: sum(1 for m in run_models("main_text") for x in recs("main_text", m)
+                                   if "error" not in x and x.get("fit_ok") and x.get("theta_hat") is not None)
+        if sum(v["new"]["n_valid"] for v in FG()["runs"]["main_text"]["pairs"].values()) == 1304 else -1,
+        "runs/main_text clips_rescored.jsonl; = fitgate_only.json total", "clips passing the fit gate", kind="int")
+    a = "Wan2.2-TI2V-5B's bouncing-ball interval exclude zero ($\\beta=2.5$) and the request share significant in 5 of 23"
+    fgm = lambda: FG()["runs"]["main_text"]
+    add(D, a, "exclude zero", lambda: nonzero({k: v["new"] for k, v in fgm()["pairs"].items()}) == ["wan22_ti2v_5b/bouncing_ball"]
+        and not nonzero({k: v["base"] for k, v in fgm()["pairs"].items()}), FGJ,
+        "fit gate alone: the only main_text pair whose clip and sweep CIs both exclude 0", kind="claim")
+    add(D, a, "2.5", lambda: fgm()["pairs"]["wan22_ti2v_5b/bouncing_ball"]["new"]["beta_in"], FGJ, "beta_in, fit gate alone")
+    add(D, a, "5", lambda: fgm()["summary"]["new"]["sig_request"], FGJ, "request share p < 0.01, fit gate alone", kind="int")
+    add(D, a, "23", lambda: fgm()["summary"]["new"]["decomposed"], FGJ, "pairs decomposed, fit gate alone", kind="int")
+    a = "pairs, not 2 of 20. These checks were defined after seeing the data and are reported as exploratory."
+    add(D, a, "2", lambda: n_sig("request")[0] if fgm()["summary"]["base"]["sig_request"] == n_sig("request")[0] else -1,
+        "results_v2/main_text_analysis.json", "registered request shares p < 0.01", kind="int")
+    add(D, a, "20", lambda: n_sig("request")[1] if fgm()["summary"]["base"]["decomposed"] == n_sig("request")[1] else -1,
+        "results_v2/main_text_analysis.json", "registered decomposed pairs", kind="int")
+    a = "Ending the window at such a rebound too (exploratory) makes 89 of 112 clips valid and gives $\\beta=0.75$ (0.49 to"
+    rbf = lambda: RW()["runs"]["main_frame"]["pairs"]["ltx2/projectile"]["new"]
+    add(D, a, "89", lambda: rbf()["n_valid"], RWJ, "LTX-2 frame projectile, valid clips", kind="int")
+    add(D, a, "112", lambda: rbf()["n_clips"], RWJ, "all clips", kind="int")
+    add(D, a, "0.75", rebound_beta, "runs/main_frame/ltx2 clips_rescored.jsonl via v2_rule_checks.rescore_rebound",
+        "beta_in recomputed from the stored tracks (min fall 16 px)", note="rebound_window.json (literal rule) gives the same value")
+    add(D, a, "0.49", lambda: rbf()["beta_in_ci"][0], RWJ, "clip CI, lower")
+    a = "1.01 over clips, 0.53 to 1.00 over sweeps)."
+    add(D, a, "1.01", lambda: rbf()["beta_in_ci"][1], RWJ, "clip CI, upper")
+    add(D, a, "0.53", lambda: rbf()["beta_in_ci_sweep"][0], RWJ, "sweep CI, lower")
+    add(D, a, "1.00", lambda: rbf()["beta_in_ci_sweep"][1], RWJ, "sweep CI, upper")
+    # Claim-evidence audit Q2 (2026-12-14, exploratory, pre-registered in LOG.md 2026-12-08): v2_prompt_check.py.
+    PW = lambda: J("v2", "prompt_wording.json")
+    PWJ = "results_v2/prompt_wording.json (v2_prompt_check.py)"
+    pwv = lambda m, v: PW()["results"][m][v]
+    PWV = [(m, v) for m in ("ltx2", "hunyuan15_i2v") for v in ("terse", "verbose")]
+
+    def pw_valid(run, model):    # recomputed from the run's rescored records, cross-checked against the file
+        n = len(valid([x for x in recs(run, model) if x["system"] == "projectile"]))
+        return n if n == pwv(model, {"main_text": "default", "prompt_terse": "terse"}[run])["n_valid"] else -1
+
+    ex0 = lambda ci: bool(ci) and (ci[0] > 0 or ci[1] < 0)
+    a = "models were not tested. A terse and a verbose projectile prompt (exploratory) leave LTX-2's and"
+    add(D, a, "leave", lambda: not nonzero({f"{m}/{v}": pwv(m, v) for m, v in PWV}) and PW()["reading"]["outcome"] == "a"
+        and all(len(recs(r, m)) == 112 and all(x.get("prompt_variant") == r.split("_")[1] for x in recs(r, m))
+                for r in ("prompt_terse", "prompt_verbose") for m in ("ltx2", "hunyuan15_i2v")),
+        PWJ + "; runs/prompt_terse, runs/prompt_verbose", "no slope whose clip and sweep CIs both exclude 0, in the "
+        "four runs of 112 clips", kind="claim")
+    a = "HunyuanVideo-1.5's slopes null (only LTX-2's verbose sweep interval, 0.005 to 0.22, excludes zero), though the"
+    add(D, a, "only LTX-2's verbose", lambda: [(m, v, k) for m, v in PWV for k in ("beta_in_ci", "beta_in_ci_sweep")
+                                                if ex0(pwv(m, v).get(k))] == [("ltx2", "verbose", "beta_in_ci_sweep")],
+        PWJ, "the only interval (clip or sweep) excluding 0 in the four runs", kind="claim")
+    add(D, a, "0.005", lambda: pwv("ltx2", "verbose")["beta_in_ci_sweep"][0], PWJ, "LTX-2 verbose, sweep CI, lower")
+    add(D, a, "0.22", lambda: pwv("ltx2", "verbose")["beta_in_ci_sweep"][1], PWJ, "LTX-2 verbose, sweep CI, upper")
+    a = "terse one cuts LTX-2's valid clips from 72 to 29 of 112 and removes HunyuanVideo-1.5's request share. The frame"
+    add(D, a, "72", lambda: pw_valid("main_text", "ltx2"), "runs/main_text/ltx2 clips_rescored.jsonl; = " + PWJ,
+        "LTX-2 projectile valid clips, default wording", kind="int")
+    add(D, a, "29", lambda: pw_valid("prompt_terse", "ltx2"), "runs/prompt_terse/ltx2 clips_rescored.jsonl; = " + PWJ,
+        "LTX-2 projectile valid clips, terse wording", kind="int")
+    add(D, a, "112", lambda: len(recs("prompt_terse", "ltx2")), "runs/prompt_terse/ltx2 clips_rescored.jsonl",
+        "clips per run", kind="int")
+    add(D, a, "removes", lambda: pwv("hunyuan15_i2v", "terse")["decomposition"]["p_value"]["request"] >= 0.01
+        and pwv("hunyuan15_i2v", "default")["decomposition"]["p_value"]["request"] < 0.01, PWJ,
+        "HunyuanVideo-1.5 request share: p < 0.01 with the default wording, not with the terse one", kind="claim")
 
 
 def main():
